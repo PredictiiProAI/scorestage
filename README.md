@@ -16,7 +16,8 @@ Platformă universală (PWA) de jurizare live și management de competiții: spo
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (doar server)
    - `ADMIN_SECRET` (acces super-admin la `/admin` și `/desk`)
-   - `GEMINI_API_KEY` (opțional — importul de regulament cu AI din `/admin`, model `gemini-2.5-flash`)
+   - `GEMINI_API_KEY` (opțional — importul de regulament cu AI din `/admin`)
+   - `GEMINI_MODEL` (opțional — ex. `gemini-2.0-flash`; implicit se încearcă automat modelele disponibile)
 3. `npm install && npm run dev`
 
 Organizatorii pot intra și cu `organizer_code`-ul competiției lor.

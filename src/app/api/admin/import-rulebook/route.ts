@@ -7,7 +7,12 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const MODEL = "gemini-2.5-flash";
+const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
+const MAX_DISCOVERED = 5;
+
+type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
+
+class ModelMissing extends Error {}
 
 const S = (description?: string): Schema => ({ type: Type.STRING, ...(description ? { description } : {}) });
 const N = (description?: string): Schema => ({ type: Type.NUMBER, ...(description ? { description } : {}) });
@@ -153,9 +158,81 @@ function friendlyAiError(status: number, message: string) {
     return "Cheia GEMINI_API_KEY nu este validă sau nu are acces la Gemini API. Verifică cheia în Google AI Studio și în Vercel.";
   if (status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(message))
     return "Limita de utilizare Gemini a fost atinsă (cotă). Verifică planul în Google AI Studio sau încearcă mai târziu.";
-  if (status === 404) return `Modelul ${MODEL} nu este disponibil pentru această cheie.`;
   if (/location|region|not supported/i.test(message)) return "Gemini API nu este disponibil în regiunea serverului.";
   return `Serviciul AI nu a putut analiza documentul (${status || "rețea"}): ${message}`;
+}
+
+function isModelMissing(status: number, message: string) {
+  return status === 404 || /not found|not supported for generatecontent|is not available|no longer available|unknown model|unsupported model/i.test(message);
+}
+
+async function generate(ai: GoogleGenAI, model: string, parts: Part[]): Promise<string | undefined> {
+  const ask = (strict: boolean) =>
+    ai.models.generateContent({
+      model,
+      contents: [{ role: "user", parts: strict ? parts : [...parts, { text: `Răspunde DOAR cu JSON valid conform acestei scheme:\n${JSON.stringify(SCHEMA)}` }] }],
+      config: { responseMimeType: "application/json", temperature: 0.1, ...(strict ? { responseSchema: SCHEMA } : {}) },
+    });
+  const fail = (e: unknown, stage: string): never => {
+    const { status, message } = aiError(e);
+    console.error(`gemini ${model} ${stage}`, status, message);
+    if (isModelMissing(status, message)) throw new ModelMissing(message);
+    throw new HttpError(502, friendlyAiError(status, message));
+  };
+  try {
+    return (await ask(true)).text;
+  } catch (e) {
+    const { status, message } = aiError(e);
+    if (status !== 400 || /api key/i.test(message) || isModelMissing(status, message)) fail(e, "strict");
+    try {
+      return (await ask(false)).text;
+    } catch (e2) {
+      return fail(e2, "fallback");
+    }
+  }
+}
+
+async function discoverModels(ai: GoogleGenAI, exclude: Set<string>): Promise<string[]> {
+  const found: string[] = [];
+  try {
+    const pager = await ai.models.list({ config: { pageSize: 100 } });
+    for await (const m of pager) {
+      const name = (m.name ?? "").replace(/^models\//, "");
+      if (!name.startsWith("gemini-") || exclude.has(name)) continue;
+      if (m.supportedActions && !m.supportedActions.includes("generateContent")) continue;
+      if (/embedding|image|tts|audio|live|robotics|computer-use/i.test(name)) continue;
+      found.push(name);
+    }
+  } catch (e) {
+    const { status, message } = aiError(e);
+    console.error("gemini models.list", status, message);
+    throw new HttpError(502, friendlyAiError(status, message));
+  }
+  const rank = (n: string) => (n.includes("flash") ? 0 : 1) + (/preview|exp/.test(n) ? 2 : 0);
+  return found.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a)).slice(0, MAX_DISCOVERED);
+}
+
+async function generateWithFallback(ai: GoogleGenAI, parts: Part[]): Promise<{ text: string | undefined; model: string }> {
+  const preferred = process.env.GEMINI_MODEL?.trim();
+  const tried = new Set<string>();
+  const attempt = async (models: string[]) => {
+    for (const model of models) {
+      if (tried.has(model)) continue;
+      tried.add(model);
+      try {
+        return { text: await generate(ai, model, parts), model };
+      } catch (e) {
+        if (!(e instanceof ModelMissing)) throw e;
+      }
+    }
+    return null;
+  };
+  const first = await attempt([...(preferred ? [preferred] : []), ...FALLBACK_MODELS]);
+  if (first) return first;
+  const discovered = await discoverModels(ai, tried);
+  const second = await attempt(discovered);
+  if (second) return second;
+  throw new HttpError(502, `Niciun model Gemini nu este disponibil pentru această cheie (încercate: ${[...tried].join(", ")}). Setează GEMINI_MODEL în Vercel.`);
 }
 
 export async function POST(req: Request) {
@@ -172,7 +249,7 @@ export async function POST(req: Request) {
     }
     const file = form.get("file");
     const pasted = str(form.get("text"));
-    const parts: ({ text: string } | { inlineData: { mimeType: string; data: string } })[] = [{ text: PROMPT }];
+    const parts: Part[] = [{ text: PROMPT }];
 
     if (file instanceof File && file.size > 0) {
       if (file.size > MAX_BYTES) throw new HttpError(413, "Fișierul depășește 10 MB.");
@@ -197,34 +274,13 @@ export async function POST(req: Request) {
       throw new HttpError(400, "Încarcă un fișier sau lipește textul regulamentului.");
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-    const ask = (strict: boolean) =>
-      ai.models.generateContent({
-        model: MODEL,
-        contents: [{ role: "user", parts: strict ? parts : [...parts, { text: `Răspunde DOAR cu JSON valid conform acestei scheme:\n${JSON.stringify(SCHEMA)}` }] }],
-        config: { responseMimeType: "application/json", temperature: 0.1, ...(strict ? { responseSchema: SCHEMA } : {}) },
-      });
-    let text: string | undefined;
-    try {
-      text = (await ask(true)).text;
-    } catch (e) {
-      const { status, message } = aiError(e);
-      console.error("gemini strict", status, message);
-      if (status !== 400 || /api key/i.test(message)) throw new HttpError(502, friendlyAiError(status, message));
-      try {
-        text = (await ask(false)).text;
-      } catch (e2) {
-        const r = aiError(e2);
-        console.error("gemini fallback", r.status, r.message);
-        throw new HttpError(502, friendlyAiError(r.status, r.message));
-      }
-    }
+    const { text, model } = await generateWithFallback(new GoogleGenAI({ apiKey }), parts);
     let raw: Record<string, unknown>;
     try {
       raw = JSON.parse(text ?? "");
     } catch {
       throw new HttpError(502, "Răspunsul AI nu a fost un JSON valid. Încearcă din nou.");
     }
-    return { extraction: normalize(raw) };
+    return { extraction: normalize(raw), model };
   });
 }
