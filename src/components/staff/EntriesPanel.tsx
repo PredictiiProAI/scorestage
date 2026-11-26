@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { categoryKey, categoryLabel, computeAll } from "@/lib/scoring";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry } from "@/lib/types";
-import { Badge, Button, Card, Field, Input, Modal, Notice, cx } from "../ui";
+import { Badge, Button, Card, Field, Input, Modal, Notice, confirmDialog, cx } from "../ui";
 
 type Run = (a: string, b?: Record<string, unknown>, k?: string) => Promise<unknown>;
 type Row = Partial<Entry> & { participants?: string[] | string };
@@ -137,7 +137,7 @@ export function EntriesPanel({ bundle, run, busy }: { bundle: CompetitionBundle;
         </select>
         <Button size="sm" variant="ghost" onClick={sortByStart} title="Ordine de intrare = numărul de start"><SortAsc className="size-4" /> Ordonează după nr.</Button>
         {selected.size > 0 && (
-          <Button size="sm" variant="danger" onClick={async () => { if (confirm(`Ștergi ${selected.size} participanți și notele lor?`)) { await run("deleteEntries", { ids: [...selected] }); setSelected(new Set()); } }}>
+          <Button size="sm" variant="danger" onClick={async () => { if (await confirmDialog(`${selected.size} participanți și notele lor vor fi șterși definitiv.`, { title: "Ștergi participanții?", confirmLabel: "Șterge", danger: true })) { await run("deleteEntries", { ids: [...selected] }); setSelected(new Set()); } }}>
             <Trash2 className="size-4" /> Șterge ({selected.size})
           </Button>
         )}

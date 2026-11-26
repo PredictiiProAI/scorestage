@@ -8,7 +8,7 @@ import { ApiError, judgeApi, judgeSession, type JudgeSession } from "@/lib/clien
 import { later, useLiveRefresh, useOnline } from "@/lib/client/live";
 import type { Competition, Criterion, Entry, JudgeSeat } from "@/lib/types";
 import { SignaturePad } from "../SignaturePad";
-import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner } from "../ui";
+import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner, confirmDialog } from "../ui";
 import { ScoringScreen } from "./ScoringScreen";
 
 export interface MyScore {
@@ -71,8 +71,8 @@ export function JudgeApp() {
     return () => clearInterval(t);
   }, [session]);
 
-  const logout = () => {
-    if (!confirm("Ieși de pe acest loc? Pentru a reveni pe alt dispozitiv, masa tehnică trebuie să reseteze locul.")) return;
+  const logout = async () => {
+    if (!(await confirmDialog("Pentru a reveni pe alt dispozitiv, masa tehnică trebuie să reseteze locul.", { title: "Ieși de pe acest loc?", confirmLabel: "Ieși", danger: true }))) return;
     judgeSession.clear();
     setSession(null);
     setState(null);

@@ -7,7 +7,7 @@ import { staffApi } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, fmtDate } from "@/lib/labels";
 import type { CompetitionBundle } from "@/lib/types";
 import { LogoutButton, StaffGate, type StaffInfo } from "../StaffGate";
-import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, cx } from "../ui";
+import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, confirmDialog, cx } from "../ui";
 import { CompetitionForm } from "./CompetitionForm";
 import { RulebookImport } from "./RulebookImport";
 import { useCompetitionList } from "./CompetitionPicker";
@@ -138,17 +138,17 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
           </Card>
           <Card title={<span className="text-rose-300">Zonă periculoasă</span>} className="border-rose-500/20">
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" loading={busy === "loadSample"} onClick={() => confirm("Înlocuiești datele cu un set demonstrativ (criterii, praguri, premii, 36 participanți)?") && run("loadSample")}>
+              <Button variant="secondary" loading={busy === "loadSample"} onClick={async () => (await confirmDialog("Criteriile, pragurile, premiile și participanții vor fi înlocuite cu un set demonstrativ (36 participanți).", { title: "Încarci date demo?", confirmLabel: "Încarcă demo" })) && run("loadSample")}>
                 <FlaskConical className="size-4" /> Încarcă date demo în această competiție
               </Button>
-              <Button variant="danger" onClick={() => confirm("Ștergi toți participanții, notele și departajările? Regulile rămân.") && run("clearData")}>
+              <Button variant="danger" onClick={async () => (await confirmDialog("Toți participanții, notele și departajările vor fi șterse. Regulile rămân.", { title: "Golești competiția?", confirmLabel: "Golește", danger: true })) && run("clearData")}>
                 <Trash2 className="size-4" /> Golește participanții și notele
               </Button>
               {isSuper && (
                 <Button
                   variant="danger"
                   onClick={async () => {
-                    if (prompt(`Scrie numele competiției pentru a o șterge definitiv:\n${c.name}`) !== c.name) return;
+                    if (!(await confirmDialog("Competiția și toate datele ei (participanți, note, jurați, reguli) vor fi șterse definitiv.", { title: "Ștergi competiția?", confirmLabel: "Șterge definitiv", danger: true, typeToConfirm: c.name }))) return;
                     const r = await run("deleteCompetition");
                     if (r) onDeleted();
                   }}

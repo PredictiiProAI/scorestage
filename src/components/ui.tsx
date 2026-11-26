@@ -2,7 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -277,4 +277,102 @@ export function Toaster() {
       })}
     </div>
   );
+}
+
+/* Dialogs */
+type DialogTone = "danger" | "warning" | "info";
+type DialogChoice = { value: string; label: string; variant?: Variant };
+type DialogOptions = { title: string; message?: ReactNode; tone?: DialogTone; choices: DialogChoice[]; typeToConfirm?: string };
+type DialogItem = DialogOptions & { id: number; resolve: (v: string | null) => void };
+let dialog: DialogItem | null = null;
+const dialogListeners = new Set<() => void>();
+const emitDialog = () => dialogListeners.forEach((l) => l());
+
+export function ask(opts: DialogOptions): Promise<string | null> {
+  dialog?.resolve(null);
+  return new Promise((resolve) => {
+    dialog = { ...opts, id: ++seq, resolve };
+    emitDialog();
+  });
+}
+
+function closeDialog(d: DialogItem, v: string | null) {
+  if (dialog?.id === d.id) {
+    dialog = null;
+    emitDialog();
+  }
+  d.resolve(v);
+}
+
+export async function confirmDialog(message: ReactNode, opts: { title?: string; confirmLabel?: string; danger?: boolean; typeToConfirm?: string } = {}) {
+  const r = await ask({
+    title: opts.title ?? "Confirmare",
+    message,
+    tone: opts.danger ? "danger" : "warning",
+    typeToConfirm: opts.typeToConfirm,
+    choices: [
+      { value: "cancel", label: "Anulează", variant: "ghost" },
+      { value: "ok", label: opts.confirmLabel ?? "Confirmă", variant: opts.danger ? "danger" : "primary" },
+    ],
+  });
+  return r === "ok";
+}
+
+const TONE = {
+  danger: { Icon: AlertTriangle, ring: "bg-rose-500/15 text-rose-300 ring-rose-400/40 shadow-[0_0_30px_-6px_rgb(244_63_94)]" },
+  warning: { Icon: AlertTriangle, ring: "bg-amber-500/15 text-amber-300 ring-amber-400/40 shadow-[0_0_30px_-6px_rgb(245_158_11)]" },
+  info: { Icon: Info, ring: "bg-violet-500/15 text-violet-300 ring-violet-400/40 shadow-[0_0_30px_-6px_#7c3aed]" },
+};
+
+function DialogView({ d }: { d: DialogItem }) {
+  const [typed, setTyped] = useState("");
+  const close = (v: string | null) => closeDialog(d, v);
+  const blocked = (c: DialogChoice) => !!d.typeToConfirm && c.value !== "cancel" && c.variant !== "ghost" && typed.trim() !== d.typeToConfirm;
+  const { Icon, ring } = TONE[d.tone ?? "warning"];
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm [animation:enter_.18s_ease_both]"
+      role="alertdialog"
+      aria-modal="true"
+      onMouseDown={(e) => e.target === e.currentTarget && close(null)}
+      onKeyDown={(e) => e.key === "Escape" && close(null)}
+    >
+      <div className="glass enter w-full max-w-md border-white/15 bg-[#0c0e19]/95 p-6 shadow-[0_40px_120px_-30px_var(--accent)]">
+        <div className="flex gap-4">
+          <span className={cx("flex size-11 shrink-0 items-center justify-center rounded-2xl ring-1", ring)}>
+            <Icon className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-semibold tracking-tight text-white">{d.title}</h3>
+            {d.message && <div className="mt-1.5 text-sm leading-relaxed text-slate-300">{d.message}</div>}
+          </div>
+        </div>
+        {d.typeToConfirm && (
+          <div className="mt-4">
+            <div className="mb-1.5 text-xs text-slate-400">Scrie <b className="font-mono text-slate-200">{d.typeToConfirm}</b> pentru confirmare:</div>
+            <Input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          {d.choices.map((c, i) => (
+            <Button key={c.value} variant={c.variant ?? "secondary"} disabled={blocked(c)} autoFocus={!d.typeToConfirm && i === d.choices.length - 1} onClick={() => close(c.value === "cancel" ? null : c.value)}>
+              {c.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Dialogs() {
+  const d = useSyncExternalStore(
+    (cb) => {
+      dialogListeners.add(cb);
+      return () => dialogListeners.delete(cb);
+    },
+    () => dialog,
+    () => null,
+  );
+  return d ? <DialogView key={d.id} d={d} /> : null;
 }

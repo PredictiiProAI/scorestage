@@ -6,7 +6,7 @@ import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from
 import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry, EntryStatus, Visibility } from "@/lib/types";
 import { LogoutButton, StaffGate } from "../StaffGate";
-import { Badge, Button, Card, Input, LiveBadge, LiveDot, Modal, Notice, Segmented, Spinner, Tabs, TopBar, cx } from "../ui";
+import { Badge, Button, Card, Input, LiveBadge, LiveDot, Modal, Notice, Segmented, Spinner, Tabs, TopBar, ask, confirmDialog, cx } from "../ui";
 import { CompetitionPicker, useCompetitionList } from "./CompetitionPicker";
 import { SeatsPanel, isOnline } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
@@ -222,7 +222,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                           <td className="flex justify-end gap-1 py-1">
                             {s && !s.unlocked_for_edit && <Button size="sm" variant="ghost" onClick={() => run("unlockScore", { scoreId: s.id })} title="Deblochează pentru corectură"><Unlock className="size-4" /></Button>}
                             <Button size="sm" variant="ghost" onClick={() => setBackup({ seatId: seat.id })}>Notă de rezervă</Button>
-                            {s && <Button size="sm" variant="ghost" className="text-rose-400" onClick={() => confirm("Ștergi această notă?") && run("deleteScore", { scoreId: s.id })}>Șterge</Button>}
+                            {s && <Button size="sm" variant="ghost" className="text-rose-400" onClick={async () => (await confirmDialog("Nota acestui jurat va fi ștearsă definitiv.", { title: "Ștergi nota?", confirmLabel: "Șterge nota", danger: true })) && run("deleteScore", { scoreId: s.id })}>Șterge</Button>}
                           </td>
                         </tr>
                       );
@@ -279,8 +279,16 @@ function Stat({ label, value, big, danger }: { label: string; value: string; big
 function StatusButtons({ entry, run }: { entry: Entry; run: Run }) {
   const set = (status: EntryStatus) => {
     if (status === "reperform") {
-      const clear = confirm("Reevoluare: ștergi notele existente pentru această intrare? (OK = șterge, Anulează = păstrează)");
-      return run("setEntryStatus", { entryId: entry.id, status, clearScores: clear }, `st-${status}`);
+      return ask({
+        title: "Reevoluare",
+        message: <>Participantul <b className="text-white">{entry.entry_name}</b> va evolua din nou. Ce faci cu notele existente?</>,
+        tone: "warning",
+        choices: [
+          { value: "cancel", label: "Anulează", variant: "ghost" },
+          { value: "keep", label: "Păstrează notele", variant: "secondary" },
+          { value: "clear", label: "Șterge notele", variant: "danger" },
+        ],
+      }).then((v) => v && run("setEntryStatus", { entryId: entry.id, status, clearScores: v === "clear" }, `st-${status}`));
     }
     return run("setEntryStatus", { entryId: entry.id, status }, `st-${status}`);
   };
@@ -439,7 +447,7 @@ function TiesTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; c
                   <li key={id} className="flex items-center gap-2">
                     <span className="flex-1">{name(id)}</span>
                     <b>{votes.filter((v) => v === id).length}</b>
-                    <Button size="sm" variant="ghost" onClick={() => confirm(`Desemnezi manual câștigător: ${name(id)}?`) && run("resolveTieBreak", { tieBreakId: t.id, winnerEntryId: id })}>Alege</Button>
+                    <Button size="sm" variant="ghost" onClick={async () => (await confirmDialog(<>Câștigătorul departajării va fi <b className="text-white">{name(id)}</b>.</>, { title: "Desemnezi manual câștigătorul?", confirmLabel: "Desemnează" })) && run("resolveTieBreak", { tieBreakId: t.id, winnerEntryId: id })}>Alege</Button>
                   </li>
                 ))}
               </ul>
@@ -456,7 +464,7 @@ function TiesTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; c
             {resolved.map((t) => (
               <div key={t.id} className="flex items-center gap-2 border-t border-white/[0.07] py-1 text-sm">
                 <span className="flex-1">{t.special_award_id ? bundle.awards.find((a) => a.id === t.special_award_id)?.name : categoryLabel(t.category_key)}: <b>{t.winner_entry_id ? name(t.winner_entry_id) : "—"}</b></span>
-                <Button size="sm" variant="ghost" onClick={() => confirm("Anulezi această departajare?") && run("deleteTieBreak", { tieBreakId: t.id })}>Anulează</Button>
+                <Button size="sm" variant="ghost" onClick={async () => (await confirmDialog("Voturile deja exprimate se pierd.", { title: "Anulezi departajarea?", confirmLabel: "Anulează departajarea", danger: true })) && run("deleteTieBreak", { tieBreakId: t.id })}>Anulează</Button>
               </div>
             ))}
           </>

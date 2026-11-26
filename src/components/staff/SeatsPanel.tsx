@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { useState } from "react";
 import { SEAT_STATUS_LABEL } from "@/lib/labels";
 import type { CompetitionBundle } from "@/lib/types";
-import { Badge, Button, Card, Modal } from "../ui";
+import { Badge, Button, Card, Modal, confirmDialog } from "../ui";
 
 export const isOnline = (iso: string | null) => !!iso && Date.now() - new Date(iso).getTime() < 75_000;
 
@@ -53,11 +53,11 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
                     </>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => openQr(s.seat_number)} title="Cod QR"><QrCode className="size-4" /></Button>
-                  <Button size="sm" variant="ghost" title="Resetează locul (dezleagă dispozitivul)" onClick={() => confirm(`Resetezi locul ${s.seat_number}? Juratul va trebui să intre din nou.`) && run("resetSeat", { seatId: s.id }, `rs-${s.id}`)}>
+                  <Button size="sm" variant="ghost" title="Resetează locul (dezleagă dispozitivul)" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat, iar juratul va trebui să intre din nou.", { title: `Resetezi locul ${s.seat_number}?`, confirmLabel: "Resetează", danger: true })) && run("resetSeat", { seatId: s.id }, `rs-${s.id}`)}>
                     <RotateCcw className="size-4" />
                   </Button>
                   {showPins && (
-                    <Button size="sm" variant="ghost" title="PIN nou" onClick={() => confirm("Generezi un PIN nou? Dispozitivul legat va fi deconectat.") && run("regeneratePin", { seatId: s.id }, `pin-${s.id}`)}>
+                    <Button size="sm" variant="ghost" title="PIN nou" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat; juratul intră cu noul PIN.", { title: "Generezi un PIN nou?", confirmLabel: "PIN nou" })) && run("regeneratePin", { seatId: s.id }, `pin-${s.id}`)}>
                       <KeyRound className="size-4" />
                     </Button>
                   )}
