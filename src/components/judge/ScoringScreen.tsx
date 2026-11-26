@@ -102,6 +102,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
     await refreshQueue();
     setMsg({ kind: "success", text: online ? "Nota se trimite…" : "Offline: nota e salvată pe tabletă și se trimite automat." });
     await flush();
+    setMsg((m) => (m?.text === "Nota se trimite…" ? null : m));
     setDrafts((all) => {
       const n = { ...all };
       delete n[entry.id];

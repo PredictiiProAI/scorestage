@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { staffApi } from "@/lib/client/api";
 import { later, useLiveRefresh } from "@/lib/client/live";
 import type { CompetitionBundle } from "@/lib/types";
@@ -11,13 +11,18 @@ const QUIET = new Set(["setActive", "heartbeat"]);
 export function useBundle(competitionId: string | null, live = true) {
   const [bundle, setBundle] = useState<CompetitionBundle | null>(null);
   const [error, setError] = useState("");
+  const lastError = useRef("");
   const load = useCallback(async () => {
     if (!competitionId) return;
     try {
       setBundle(await staffApi<CompetitionBundle>("get", { competitionId }));
       setError("");
+      lastError.current = "";
     } catch (e) {
-      setError((e as Error).message);
+      const msg = (e as Error).message;
+      setError(msg);
+      if (lastError.current !== msg) toast.error(`Datele nu s-au putut actualiza: ${msg}`);
+      lastError.current = msg;
     }
   }, [competitionId]);
   useEffect(() => later(load), [load]);
