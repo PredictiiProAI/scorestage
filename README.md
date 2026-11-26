@@ -1,36 +1,21 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ScoreStage
 
-## Getting Started
+Platformă universală (PWA) de jurizare live și management de competiții: sport, dans, acrobatică, gimnastică, talente.
 
-First, run the development server:
+## Rute
+- `/admin` — competiții, criterii, praguri, premii speciale, juriu, participanți (import/export CSV/XLSX/ODS)
+- `/desk` — masa tehnică: intrarea curentă, progres juriu, alerte, rezultate, departajări
+- `/judge` — tableta arbitrului (cod competiție + loc + PIN, check-in, semnătură, notare offline)
+- `/e/[slug]` — pagina publică a evenimentului (ordine, rezultate publicate, PDF)
+- `/e/[slug]/screen` — afișaj TV/broadcast
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Configurare
+1. Rulează `supabase/migrations/001_scorestage_init.sql` în Supabase → SQL Editor (idempotent).
+2. Variabile de mediu (`.env.local` local, sau în Vercel):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (doar server)
+   - `ADMIN_SECRET` (acces super-admin la `/admin` și `/desk`)
+3. `npm install && npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Organizatorii pot intra și cu `organizer_code`-ul competiției lor.

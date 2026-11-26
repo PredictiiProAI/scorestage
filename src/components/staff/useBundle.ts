@@ -1,0 +1,46 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { staffApi } from "@/lib/client/api";
+import { later, useLiveRefresh } from "@/lib/client/live";
+import type { CompetitionBundle } from "@/lib/types";
+
+export function useBundle(competitionId: string | null, live = true) {
+  const [bundle, setBundle] = useState<CompetitionBundle | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    if (!competitionId) return;
+    try {
+      setBundle(await staffApi<CompetitionBundle>("get", { competitionId }));
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [competitionId]);
+  useEffect(() => later(load), [load]);
+  const connected = useLiveRefresh(live ? competitionId : null, load, { pollMs: 20000 });
+  return { bundle: bundle?.competition.id === competitionId ? bundle : null, error, reload: load, connected };
+}
+
+export function useAction(competitionId: string | null, reload: () => Promise<void> | void) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const run = useCallback(
+    async (action: string, body: Record<string, unknown> = {}, key = action) => {
+      setBusy(key);
+      setError("");
+      try {
+        const r = await staffApi(action, { competitionId, ...body });
+        await reload();
+        return r;
+      } catch (e) {
+        setError((e as Error).message);
+        return null;
+      } finally {
+        setBusy(null);
+      }
+    },
+    [competitionId, reload],
+  );
+  return { run, busy, error, setError };
+}

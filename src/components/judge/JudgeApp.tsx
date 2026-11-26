@@ -1,0 +1,289 @@
+"use client";
+
+import { LogIn, LogOut, ShieldCheck, Wifi, WifiOff } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { ApiError, judgeApi, judgeSession, type JudgeSession } from "@/lib/client/api";
+import { later, useLiveRefresh, useOnline } from "@/lib/client/live";
+import type { Competition, Criterion, Entry, JudgeSeat } from "@/lib/types";
+import { SignaturePad } from "../SignaturePad";
+import { Button, Card, Field, Input, Notice, Select, Spinner } from "../ui";
+import { ScoringScreen } from "./ScoringScreen";
+
+export interface MyScore {
+  id: string;
+  entry_id: string;
+  criteria_scores: Record<string, number>;
+  penalties: number;
+  total_score: number;
+  notes: string | null;
+  unlocked_for_edit: boolean;
+  submitted_at: string;
+}
+
+export interface JudgeState {
+  competition: Competition;
+  criteria: Criterion[];
+  seat: JudgeSeat;
+  activeEntry: Entry | null;
+  upcoming: Entry[];
+  myScores: MyScore[];
+  tieBreaks: { id: string; category_key: string; special_award_id: string | null; candidates: Entry[]; myVote: string | null }[];
+}
+
+export function JudgeApp() {
+  const params = useSearchParams();
+  const [session, setSession] = useState<JudgeSession | null | undefined>(undefined);
+  const [state, setState] = useState<JudgeState | null>(null);
+  const [error, setError] = useState("");
+  const online = useOnline();
+
+  useEffect(() => later(() => setSession(judgeSession.get())), []);
+
+  const load = useCallback(async () => {
+    if (!judgeSession.get()) return;
+    try {
+      const s = await judgeApi<JudgeState>("state");
+      setState(s);
+      setError("");
+    } catch (e) {
+      const err = e as ApiError;
+      if (err.status === 401) {
+        judgeSession.clear();
+        setSession(null);
+        setState(null);
+        setError(err.message);
+      } else if (err.status !== 0) setError(err.message);
+    }
+  }, []);
+
+  useEffect(() => (session ? later(load) : undefined), [session, load]);
+
+  const realtime = useLiveRefresh(session?.competitionId, load, {
+    tables: ["competitions", "judge_seats", "entries", "scores", "tie_breaks"],
+    pollMs: 10000,
+  });
+
+  useEffect(() => {
+    if (!session) return;
+    const t = setInterval(() => judgeApi("heartbeat").catch(() => {}), 30000);
+    return () => clearInterval(t);
+  }, [session]);
+
+  const logout = () => {
+    if (!confirm("Ieși de pe acest loc? Pentru a reveni pe alt dispozitiv, masa tehnică trebuie să reseteze locul.")) return;
+    judgeSession.clear();
+    setSession(null);
+    setState(null);
+  };
+
+  if (session === undefined) return <Spinner />;
+  if (!session)
+    return (
+      <JoinScreen
+        initialCode={params.get("code") ?? params.get("c") ?? ""}
+        initialSeat={params.get("seat") ?? ""}
+        notice={error}
+        onJoined={(s) => {
+          judgeSession.set(s);
+          setError("");
+          setSession(s);
+        }}
+      />
+    );
+  if (!state) return <Spinner label={error || "Se încarcă datele juriului…"} />;
+
+  const header = (
+    <header className="flex items-center gap-3 border-b border-slate-800 bg-slate-950/90 px-3 py-2">
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold">{state.competition.name}</div>
+        <div className="truncate text-xs text-slate-400">
+          Loc {state.seat.seat_number}
+          {state.seat.judge_name ? ` · ${state.seat.judge_name}` : ""}
+        </div>
+      </div>
+      <span className={`flex items-center gap-1 text-xs ${online ? (realtime ? "text-emerald-400" : "text-amber-400") : "text-rose-400"}`}>
+        {online ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
+        {online ? (realtime ? "Live" : "Conectat") : "Offline"}
+      </span>
+      <Button variant="ghost" size="sm" onClick={logout} aria-label="Ieșire">
+        <LogOut className="size-4" />
+      </Button>
+    </header>
+  );
+
+  const style = { ["--accent" as string]: state.competition.accent_color };
+
+  if (!state.seat.judge_name || state.seat.status === "available") {
+    return (
+      <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
+        {header}
+        <CheckIn onDone={load} />
+      </div>
+    );
+  }
+  if (state.seat.status === "pending") {
+    return (
+      <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
+        {header}
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+          <ShieldCheck className="size-14 animate-pulse text-[var(--accent)]" />
+          <h1 className="text-xl font-semibold">Așteaptă aprobarea mesei tehnice</h1>
+          <p className="text-sm text-slate-400">Check-in trimis ca „{state.seat.judge_name}”. Ecranul se actualizează automat.</p>
+          <Button variant="secondary" onClick={load}>Verifică din nou</Button>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
+      {header}
+      <ScoringScreen state={state} reload={load} online={online} />
+    </div>
+  );
+}
+
+function JoinScreen({
+  initialCode,
+  initialSeat,
+  notice,
+  onJoined,
+}: {
+  initialCode: string;
+  initialSeat: string;
+  notice: string;
+  onJoined: (s: JudgeSession) => void;
+}) {
+  const [code, setCode] = useState(initialCode.toUpperCase());
+  const [comp, setComp] = useState<{ competition: Competition; seats: { seat_number: number; status: string }[] } | null>(null);
+  const [seat, setSeat] = useState(initialSeat);
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState(notice);
+  const [busy, setBusy] = useState(false);
+
+  const lookup = useCallback(async (c: string) => {
+    if (!c.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      setComp(await judgeApi("lookup", { joinCode: c.trim() }));
+    } catch (e) {
+      setError((e as Error).message);
+      setComp(null);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => (initialCode ? later(() => lookup(initialCode)) : undefined), [initialCode, lookup]);
+
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const r = await judgeApi<{ token: string; competitionId: string }>("join", {
+        joinCode: code.trim(),
+        seatNumber: Number(seat),
+        pin: pin.trim(),
+      });
+      onJoined({ token: r.token, competitionId: r.competitionId, joinCode: code.trim(), seatNumber: Number(seat) });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="no-overscroll mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 p-4">
+      <Card title="Intrare juriu">
+        {!comp ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              lookup(code);
+            }}
+            className="flex flex-col gap-3"
+          >
+            <Field label="Codul competiției" hint="Primit de la organizator sau scanat din codul QR.">
+              <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoFocus />
+            </Field>
+            {error && <Notice kind="error">{error}</Notice>}
+            <Button type="submit" loading={busy} disabled={!code.trim()}>Continuă</Button>
+          </form>
+        ) : (
+          <form onSubmit={join} className="flex flex-col gap-3">
+            <div className="rounded-lg bg-slate-800/60 p-3 text-sm">
+              <div className="font-semibold">{comp.competition.name}</div>
+              <button type="button" className="text-xs text-slate-400 underline" onClick={() => setComp(null)}>
+                Schimbă codul
+              </button>
+            </div>
+            <Field label="Locul de jurat">
+              <Select value={seat} onChange={(e) => setSeat(e.target.value)} required>
+                <option value="">Alege locul…</option>
+                {comp.seats.map((s) => (
+                  <option key={s.seat_number} value={s.seat_number}>
+                    Loc {s.seat_number}
+                    {s.status !== "available" ? " (ocupat)" : ""}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="PIN loc">
+              <Input value={pin} onChange={(e) => setPin(e.target.value)} inputMode="numeric" autoComplete="one-time-code" />
+            </Field>
+            {error && <Notice kind="error">{error}</Notice>}
+            <Button type="submit" loading={busy} disabled={!seat || !pin.trim()}>
+              <LogIn className="size-4" /> Intră pe loc
+            </Button>
+          </form>
+        )}
+      </Card>
+      <Link href="/" className="text-center text-sm text-slate-500">← ScoreStage</Link>
+    </main>
+  );
+}
+
+function CheckIn({ onDone }: { onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
+  const [sig, setSig] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await judgeApi("checkin", { judgeName: name, judgeTitle: title, signatureSvg: sig });
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-4 p-4">
+      <Card title="Check-in jurat">
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <Field label="Nume complet">
+            <Input value={name} onChange={(e) => setName(e.target.value)} required minLength={3} autoComplete="name" />
+          </Field>
+          <Field label="Titlu / rol" hint="Ex.: Arbitru internațional, Președinte juriu">
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </Field>
+          <Field label="Semnătură">
+            <SignaturePad onChange={setSig} />
+          </Field>
+          {error && <Notice kind="error">{error}</Notice>}
+          <Button type="submit" size="lg" loading={busy} disabled={name.trim().length < 3}>Trimite check-in</Button>
+        </form>
+      </Card>
+    </main>
+  );
+}
