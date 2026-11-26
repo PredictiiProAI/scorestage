@@ -9,6 +9,7 @@ import type { CompetitionBundle } from "@/lib/types";
 import { LogoutButton, StaffGate, type StaffInfo } from "../StaffGate";
 import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, cx } from "../ui";
 import { CompetitionForm } from "./CompetitionForm";
+import { RulebookImport } from "./RulebookImport";
 import { useCompetitionList } from "./CompetitionPicker";
 import { EntriesPanel } from "./EntriesPanel";
 import { AwardsEditor, CriteriaEditor, ThresholdsEditor } from "./RulesEditors";
@@ -80,7 +81,7 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
         )}
         <section className="min-w-0 flex-1">
           {creating ? (
-            <Card title="Competiție nouă">
+            <Card title="Competiție nouă" actions={<RulebookImport onApplied={(id) => { setCreating(false); setReloadKey((k) => k + 1); setCid(id); }} />}>
               <CompetitionForm
                 onSaved={(id) => { setCreating(false); setReloadKey((k) => k + 1); setCid(id); }}
               />
@@ -132,8 +133,8 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
       />
       {tab === "settings" && (
         <div key="settings" className="flex flex-col gap-3">
-          <Card title="Setări competiție">
-            <CompetitionForm key={c.id + bundle.criteria.length} initial={c} criteria={bundle.criteria} onSaved={() => { reload(); onChanged(); }} />
+          <Card title="Setări competiție" actions={<RulebookImport bundle={bundle} onApplied={() => { reload(); onChanged(); }} />}>
+            <CompetitionForm key={[c.id, bundle.criteria.length, c.name, c.event_date, c.location, c.num_judges, c.scoring_formula, c.placement_mode, c.anomaly_spread_threshold].join("|")} initial={c} criteria={bundle.criteria} onSaved={() => { reload(); onChanged(); }} />
           </Card>
           <Card title={<span className="text-rose-300">Zonă periculoasă</span>} className="border-rose-500/20">
             <div className="flex flex-wrap gap-2">

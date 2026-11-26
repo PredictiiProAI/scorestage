@@ -1,0 +1,201 @@
+import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import { requireStaff } from "@/lib/server/auth";
+import { HttpError, handle } from "@/lib/server/db";
+import type { RulebookExtraction } from "@/lib/rulebook";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const MODEL = "gemini-2.5-flash";
+
+const S = (description?: string): Schema => ({ type: Type.STRING, ...(description ? { description } : {}) });
+const N = (description?: string): Schema => ({ type: Type.NUMBER, ...(description ? { description } : {}) });
+const SA: Schema = { type: Type.ARRAY, items: { type: Type.STRING } };
+
+const SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    competition: {
+      type: Type.OBJECT,
+      properties: {
+        name: S("Numele oficial al competiției"),
+        event_date: S("Data evenimentului în format YYYY-MM-DD"),
+        location: S(),
+        num_judges: { type: Type.INTEGER, description: "Numărul de jurați" },
+        scoring_formula: { type: Type.STRING, enum: ["average", "sum", "trimmed_average"], description: "average = media notelor, sum = suma, trimmed_average = media fără nota maximă și minimă" },
+        placement_mode: { type: Type.STRING, enum: ["thresholds", "strict_rank"], description: "thresholds = clasare pe praguri de punctaj (ex. Aur/Argint), strict_rank = locurile 1, 2, 3" },
+        anomaly_spread_threshold: N("Diferența maximă acceptată între jurați înainte de alertă"),
+      },
+    },
+    criteria: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: S(),
+          short_name: S("Abreviere scurtă, max 12 caractere"),
+          description: S(),
+          min_score: N(),
+          max_score: N(),
+          step: N("Pasul notei, ex. 0.1, 0.5 sau 1"),
+          tie_break_priority: { type: Type.INTEGER, nullable: true, description: "1 = primul criteriu folosit la departajare; null dacă nu se folosește" },
+          context_hints: {
+            type: Type.ARRAY,
+            description: "Indicații specifice pe format/categorie",
+            items: { type: Type.OBJECT, properties: { context: S("ex. Solo, Grup, Duo"), hint: S() }, required: ["context", "hint"] },
+          },
+          scale_labels: {
+            type: Type.ARRAY,
+            items: { type: Type.OBJECT, properties: { value: N(), label: S() }, required: ["value", "label"] },
+          },
+        },
+        required: ["name", "short_name", "min_score", "max_score", "step"],
+        propertyOrdering: ["name", "short_name", "description", "min_score", "max_score", "step", "tie_break_priority", "context_hints", "scale_labels"],
+      },
+    },
+    placement_thresholds: {
+      type: Type.ARRAY,
+      items: { type: Type.OBJECT, properties: { label: S(), min_score: N(), max_score: N() }, required: ["label", "min_score", "max_score"] },
+    },
+    special_awards: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { name: S(), prize_label: S(), formats: SA, age_groups: SA, levels: SA, winner_count: { type: Type.INTEGER } },
+        required: ["name", "prize_label", "formats", "age_groups", "levels", "winner_count"],
+      },
+    },
+    warnings: { ...SA, description: "Avertismente în limba română despre reguli ambigue sau informații lipsă" },
+  },
+  required: ["competition", "criteria", "placement_thresholds", "special_awards", "warnings"],
+  propertyOrdering: ["competition", "criteria", "placement_thresholds", "special_awards", "warnings"],
+};
+
+const PROMPT = `Ești un expert în regulamente de competiții (sport, dans, gimnastică, acrobatică, talent).
+Analizează regulamentul / ghidul de jurizare și extrage STRICT ce apare în document:
+- setările competiției (nume, dată, locație, număr jurați, formula de calcul, modul de clasare, prag de dispersie);
+- criteriile de notare cu scale (min, max, pas), descrieri, priorități de departajare și etichete de scală;
+- pragurile de clasare (ex. Aur, Argint, Bronz cu intervale de punctaj);
+- premiile speciale (format, grupe de vârstă, niveluri, număr câștigători; liste goale dacă premiul e pentru toți).
+Nu inventa valori. Când o informație lipsește sau e ambiguă, omite câmpul și adaugă un avertisment clar în română în "warnings".
+Păstrează denumirile în limba documentului.`;
+
+function num(v: unknown, d: number) {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : d;
+}
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const strArr = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+const arr = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter((x) => x && typeof x === "object") : []);
+
+function normalize(raw: Record<string, unknown>): RulebookExtraction {
+  const c = (raw.competition ?? {}) as Record<string, unknown>;
+  const competition: RulebookExtraction["competition"] = {};
+  if (str(c.name)) competition.name = str(c.name);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str(c.event_date))) competition.event_date = str(c.event_date);
+  if (str(c.location)) competition.location = str(c.location);
+  if (c.num_judges != null && num(c.num_judges, 0) > 0) competition.num_judges = Math.min(50, Math.round(num(c.num_judges, 3)));
+  if (["average", "sum", "trimmed_average"].includes(str(c.scoring_formula))) competition.scoring_formula = str(c.scoring_formula) as RulebookExtraction["competition"]["scoring_formula"];
+  if (["thresholds", "strict_rank"].includes(str(c.placement_mode))) competition.placement_mode = str(c.placement_mode) as RulebookExtraction["competition"]["placement_mode"];
+  if (c.anomaly_spread_threshold != null && num(c.anomaly_spread_threshold, -1) >= 0) competition.anomaly_spread_threshold = num(c.anomaly_spread_threshold, 2);
+
+  return {
+    competition,
+    criteria: arr(raw.criteria)
+      .filter((k) => str(k.name))
+      .map((k) => {
+        const min = num(k.min_score, 0);
+        const max = Math.max(num(k.max_score, 10), min + 0.001);
+        const hints: Record<string, string> = {};
+        for (const h of arr(k.context_hints)) if (str(h.context) && str(h.hint)) hints[str(h.context)] = str(h.hint);
+        return {
+          name: str(k.name),
+          short_name: str(k.short_name).slice(0, 12) || str(k.name).slice(0, 12),
+          description: str(k.description) || undefined,
+          min_score: min,
+          max_score: max,
+          step: Math.max(0.001, num(k.step, 0.5)),
+          tie_break_priority: k.tie_break_priority == null ? null : Math.round(num(k.tie_break_priority, 0)) || null,
+          context_hints: hints,
+          scale_labels: arr(k.scale_labels).filter((s) => str(s.label)).map((s) => ({ value: num(s.value, 0), label: str(s.label) })),
+        };
+      }),
+    placement_thresholds: arr(raw.placement_thresholds)
+      .filter((t) => str(t.label))
+      .map((t) => ({ label: str(t.label), min_score: num(t.min_score, 0), max_score: num(t.max_score, 0) })),
+    special_awards: arr(raw.special_awards)
+      .filter((a) => str(a.name))
+      .map((a) => ({
+        name: str(a.name),
+        prize_label: str(a.prize_label),
+        formats: strArr(a.formats),
+        age_groups: strArr(a.age_groups),
+        levels: strArr(a.levels),
+        winner_count: Math.max(1, Math.round(num(a.winner_count, 1))),
+      })),
+    warnings: strArr(raw.warnings),
+  };
+}
+
+export async function POST(req: Request) {
+  return handle(async () => {
+    await requireStaff(req);
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new HttpError(503, "Cheia GEMINI_API_KEY nu este configurată în Vercel (Environment Variables).");
+
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      throw new HttpError(400, "Trimite un fișier sau text (multipart/form-data).");
+    }
+    const file = form.get("file");
+    const pasted = str(form.get("text"));
+    const parts: ({ text: string } | { inlineData: { mimeType: string; data: string } })[] = [{ text: PROMPT }];
+
+    if (file instanceof File && file.size > 0) {
+      if (file.size > MAX_BYTES) throw new HttpError(413, "Fișierul depășește 10 MB.");
+      const name = file.name.toLowerCase();
+      const buf = Buffer.from(await file.arrayBuffer());
+      if (name.endsWith(".pdf") || file.type === "application/pdf") {
+        parts.push({ inlineData: { mimeType: "application/pdf", data: buf.toString("base64") } });
+      } else if (name.endsWith(".docx")) {
+        const mammoth = await import("mammoth");
+        const { value } = await mammoth.extractRawText({ buffer: buf });
+        if (!value.trim()) throw new HttpError(422, "Documentul Word nu conține text.");
+        parts.push({ text: `REGULAMENT:\n${value}` });
+      } else if (name.endsWith(".txt") || file.type.startsWith("text/")) {
+        parts.push({ text: `REGULAMENT:\n${buf.toString("utf8")}` });
+      } else {
+        throw new HttpError(415, "Format neacceptat. Folosește .pdf, .docx sau .txt.");
+      }
+    } else if (pasted) {
+      if (pasted.length > 500_000) throw new HttpError(413, "Textul este prea lung.");
+      parts.push({ text: `REGULAMENT:\n${pasted}` });
+    } else {
+      throw new HttpError(400, "Încarcă un fișier sau lipește textul regulamentului.");
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+    let text: string | undefined;
+    try {
+      const res = await ai.models.generateContent({
+        model: MODEL,
+        contents: [{ role: "user", parts }],
+        config: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.1 },
+      });
+      text = res.text;
+    } catch (e) {
+      console.error("gemini", e);
+      throw new HttpError(502, "Serviciul AI nu a putut analiza documentul. Încearcă din nou.");
+    }
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(text ?? "");
+    } catch {
+      throw new HttpError(502, "Răspunsul AI nu a fost un JSON valid. Încearcă din nou.");
+    }
+    return { extraction: normalize(raw) };
+  });
+}
