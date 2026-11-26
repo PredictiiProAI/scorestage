@@ -131,7 +131,7 @@ export function EntriesPanel({ bundle, run, busy }: { bundle: CompetitionBundle;
           <Search className="absolute left-2 top-2.5 size-4 text-slate-500" />
           <Input className="pl-8" placeholder="Caută după nume, club, nr. start…" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
         </div>
-        <select value={cat} onChange={(e) => { setCat(e.target.value); setPage(0); }} className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm">
+        <select value={cat} onChange={(e) => { setCat(e.target.value); setPage(0); }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-sm">
           <option value="">Toate categoriile ({cats.length})</option>
           {cats.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
         </select>
@@ -152,7 +152,7 @@ export function EntriesPanel({ bundle, run, busy }: { bundle: CompetitionBundle;
           </thead>
           <tbody>
             {pageRows.map((e) => (
-              <tr key={e.id} className={cx("border-t border-slate-800", selected.has(e.id) && "bg-slate-800/50")}>
+              <tr key={e.id} className={cx("border-t border-white/[0.07]", selected.has(e.id) && "bg-white/[0.05]")}>
                 <td><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggle(e.id)} /></td>
                 <td className="tabular text-slate-400">{e.run_order}</td>
                 <td className="tabular font-semibold">{e.start_number ?? "—"}</td>
@@ -229,12 +229,12 @@ function ImportPreview({ preview, existing, onClose, run, busy }: { preview: { r
   return (
     <Modal open onClose={onClose} title={`Previzualizare import — ${preview.file}`} wide>
       <p className="mb-2 text-sm text-slate-400">{preview.rows.length} rânduri detectate. Coloane recunoscute: {cols.map((c) => c.label).join(", ")}.</p>
-      <div className="max-h-[50vh] overflow-auto rounded border border-slate-800">
+      <div className="max-h-[50vh] overflow-auto rounded border border-white/[0.07]">
         <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-slate-900 text-left text-slate-400"><tr>{cols.map((c) => <th key={c.key} className="px-2 py-1">{c.label}</th>)}</tr></thead>
+          <thead className="sticky top-0 bg-white/[0.04] text-left text-slate-400"><tr>{cols.map((c) => <th key={c.key} className="px-2 py-1">{c.label}</th>)}</tr></thead>
           <tbody>
             {preview.rows.slice(0, 200).map((r, i) => (
-              <tr key={i} className="border-t border-slate-800">{cols.map((c) => <td key={c.key} className="px-2 py-1">{String(r[c.key] ?? "")}</td>)}</tr>
+              <tr key={i} className="border-t border-white/[0.07]">{cols.map((c) => <td key={c.key} className="px-2 py-1">{String(r[c.key] ?? "")}</td>)}</tr>
             ))}
           </tbody>
         </table>

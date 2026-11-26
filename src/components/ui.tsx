@@ -1,19 +1,21 @@
 "use client";
 
-import { Loader2, X } from "lucide-react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from "lucide-react";
+import Link from "next/link";
+import { useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
 
 type Variant = "primary" | "secondary" | "danger" | "ghost" | "success" | "warning";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-[var(--accent)] text-white hover:brightness-110",
-  secondary: "bg-slate-800 text-slate-100 hover:bg-slate-700 border border-slate-700",
-  danger: "bg-rose-700 text-white hover:bg-rose-600",
-  ghost: "text-slate-300 hover:bg-slate-800",
-  success: "bg-emerald-600 text-white hover:bg-emerald-500",
-  warning: "bg-amber-600 text-white hover:bg-amber-500",
+  primary:
+    "btn-shine text-white bg-[linear-gradient(135deg,var(--accent),color-mix(in_srgb,var(--accent)_60%,#22d3ee))] shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_24px_-10px_var(--accent)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_12px_32px_-10px_var(--accent)] hover:brightness-110",
+  secondary: "bg-white/[0.05] text-slate-100 border border-white/10 hover:bg-white/[0.09] hover:border-white/20 shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]",
+  danger: "btn-shine bg-gradient-to-br from-rose-600 to-rose-700 text-white shadow-[0_8px_24px_-12px_rgb(244_63_94)] hover:brightness-110",
+  ghost: "text-slate-300 hover:bg-white/[0.07] hover:text-white",
+  success: "btn-shine bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_8px_24px_-12px_rgb(16_185_129)] hover:brightness-110",
+  warning: "btn-shine bg-gradient-to-br from-amber-500 to-amber-700 text-white shadow-[0_8px_24px_-12px_rgb(245_158_11)] hover:brightness-110",
 };
 
 export function Button({
@@ -30,8 +32,8 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition select-none disabled:opacity-50 disabled:cursor-not-allowed",
-        size === "sm" && "h-8 px-3 text-sm",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60",
+        size === "sm" && "h-8 rounded-lg px-3 text-sm",
         size === "md" && "h-10 px-4 text-sm",
         size === "lg" && "h-14 px-6 text-lg",
         VARIANTS[variant],
@@ -44,12 +46,12 @@ export function Button({
   );
 }
 
-export function Card({ className, children, title, actions }: { className?: string; children: ReactNode; title?: ReactNode; actions?: ReactNode }) {
+export function Card({ className, children, title, actions, style }: { className?: string; children: ReactNode; title?: ReactNode; actions?: ReactNode; style?: CSSProperties }) {
   return (
-    <section className={cx("rounded-xl border border-slate-800 bg-slate-900/70 p-4", className)}>
+    <section className={cx("glass enter p-4 sm:p-5 hover:border-white/[0.13]", className)} style={style}>
       {(title || actions) && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-base font-semibold text-slate-100">{title}</h2>}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          {title && <h2 className="text-[15px] font-semibold tracking-tight text-white">{title}</h2>}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
@@ -60,8 +62,8 @@ export function Card({ className, children, title, actions }: { className?: stri
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cx("flex flex-col gap-1 text-sm", className)}>
-      <span className="font-medium text-slate-300">{label}</span>
+    <label className={cx("flex flex-col gap-1.5 text-sm", className)}>
+      <span className="text-xs font-medium uppercase tracking-wider text-slate-400">{label}</span>
       {children}
       {hint && <span className="text-xs text-slate-500">{hint}</span>}
     </label>
@@ -69,7 +71,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 const inputCls =
-  "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base md:text-sm text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent)] focus:outline-none";
+  "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base md:text-sm text-slate-100 placeholder:text-slate-500 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)] transition focus:border-[var(--accent)] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--accent)_25%,transparent)] disabled:opacity-50";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />;
@@ -80,22 +82,61 @@ export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cx(inputCls, props.className)} />;
+  return <select {...props} className={cx(inputCls, "cursor-pointer", props.className)} />;
 }
 
 export function Badge({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", className ?? "bg-slate-700 text-slate-200")}>{children}</span>;
+  return (
+    <span className={cx("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-white/10", className ?? "bg-white/[0.07] text-slate-200")}>
+      {children}
+    </span>
+  );
+}
+
+export function LiveDot({ className }: { className?: string }) {
+  return <span className={cx("live-dot", className ?? "text-emerald-400")} />;
+}
+
+export function LiveBadge({ label = "LIVE", className }: { label?: string; className?: string }) {
+  return (
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-rose-300 ring-1 ring-inset ring-rose-400/40 shadow-[0_0_18px_-4px_rgb(244_63_94/0.7)]", className)}>
+      <LiveDot className="text-rose-400" /> {label}
+    </span>
+  );
+}
+
+export function Segmented<T extends string>({ options, value, onChange, size = "md", tone }: { options: { value: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; size?: "sm" | "md"; tone?: (v: T) => string | undefined }) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onChange(o.value)}
+          className={cx(
+            "rounded-lg font-medium transition-all duration-200 active:scale-[0.97]",
+            size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm",
+            value === o.value
+              ? cx("text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_4px_16px_-6px_var(--accent)]", tone?.(o.value) ?? "bg-[var(--accent)]")
+              : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose?: () => void; title: ReactNode; children: ReactNode; wide?: boolean }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" role="dialog" aria-modal="true">
-      <div className={cx("max-h-[92vh] w-full overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl", wide ? "max-w-4xl" : "max-w-lg")}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm [animation:enter_.2s_ease_both]" role="dialog" aria-modal="true">
+      <div className={cx("glass enter max-h-[92vh] w-full overflow-y-auto border-white/15 bg-[#0c0e19]/90 p-5 shadow-[0_40px_120px_-30px_var(--accent)]", wide ? "max-w-4xl" : "max-w-lg")}>
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
           {onClose && (
-            <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800" aria-label="Închide">
+            <button onClick={onClose} className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white" aria-label="Închide">
               <X className="size-5" />
             </button>
           )}
@@ -106,29 +147,32 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   );
 }
 
+const NOTICE = {
+  info: { cls: "border-sky-400/25 bg-sky-500/10 text-sky-100", Icon: Info },
+  error: { cls: "border-rose-400/30 bg-rose-500/10 text-rose-100", Icon: XCircle },
+  success: { cls: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100", Icon: CheckCircle2 },
+  warning: { cls: "border-amber-400/30 bg-amber-500/10 text-amber-100", Icon: AlertTriangle },
+};
+
 export function Notice({ kind = "info", children }: { kind?: "info" | "error" | "success" | "warning"; children: ReactNode }) {
-  const cls = {
-    info: "border-sky-800 bg-sky-950/60 text-sky-100",
-    error: "border-rose-800 bg-rose-950/60 text-rose-100",
-    success: "border-emerald-800 bg-emerald-950/60 text-emerald-100",
-    warning: "border-amber-800 bg-amber-950/60 text-amber-100",
-  }[kind];
-  return <div className={cx("rounded-lg border px-3 py-2 text-sm", cls)}>{children}</div>;
+  return <div className={cx("enter rounded-xl border px-3 py-2 text-sm backdrop-blur", NOTICE[kind].cls)}>{children}</div>;
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; icon?: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 p-1">
+    <div className="flex gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1 backdrop-blur-xl">
       {tabs.map((t) => (
         <button
           key={t.id}
           onClick={() => onChange(t.id)}
           className={cx(
-            "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium",
-            value === t.id ? "bg-[var(--accent)] text-white" : "text-slate-400 hover:bg-slate-800",
+            "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 active:scale-[0.98]",
+            value === t.id
+              ? "bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_0_0_1px_color-mix(in_srgb,var(--accent)_45%,transparent),0_6px_24px_-10px_var(--accent)]"
+              : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200",
           )}
         >
-          {t.icon}
+          <span className={value === t.id ? "text-[var(--accent)] [filter:brightness(1.4)]" : undefined}>{t.icon}</span>
           {t.label}
         </button>
       ))}
@@ -138,8 +182,99 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 
 export function Spinner({ label = "Se încarcă…" }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 p-8 text-slate-400">
-      <Loader2 className="size-5 animate-spin" /> {label}
+    <div className="flex flex-1 items-center justify-center gap-3 p-10 text-slate-400">
+      <span className="relative flex size-6 items-center justify-center">
+        <span className="absolute inset-0 animate-ping rounded-full bg-[var(--accent)]/30" />
+        <Loader2 className="size-5 animate-spin text-[var(--accent)] [filter:brightness(1.5)]" />
+      </span>
+      {label}
+    </div>
+  );
+}
+
+export function Logo({ className }: { className?: string }) {
+  return (
+    <Link href="/" className={cx("group flex shrink-0 items-center gap-2.5", className)}>
+      <span className="relative flex size-8 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#7c3aed,#22d3ee)] shadow-[0_0_20px_-4px_#7c3aed] transition group-hover:shadow-[0_0_28px_-2px_#7c3aed]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/icon.svg" alt="" className="size-6 rounded" />
+      </span>
+      <span className="font-semibold tracking-tight text-white">ScoreStage</span>
+    </Link>
+  );
+}
+
+export function TopBar({ crumb, children }: { crumb?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#06070d]/70 backdrop-blur-xl supports-[backdrop-filter]:bg-[#06070d]/55">
+      <div className="mx-auto flex min-h-14 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+        <Logo />
+        {crumb && (
+          <>
+            <span className="text-slate-600">/</span>
+            <span className="text-sm font-medium text-slate-300">{crumb}</span>
+          </>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
+      </div>
+      <div className="h-px w-full bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--accent)_70%,transparent),transparent)] opacity-60" />
+    </header>
+  );
+}
+
+/* Toasts */
+type ToastKind = "success" | "error" | "info";
+type ToastItem = { id: number; kind: ToastKind; text: string };
+let toasts: ToastItem[] = [];
+let seq = 0;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const dismiss = (id: number) => {
+  toasts = toasts.filter((t) => t.id !== id);
+  emit();
+};
+const push = (kind: ToastKind, text: string) => {
+  const id = ++seq;
+  toasts = [...toasts.slice(-3), { id, kind, text }];
+  emit();
+  setTimeout(() => dismiss(id), kind === "error" ? 6500 : 3200);
+};
+export const toast = {
+  success: (t: string) => push("success", t),
+  error: (t: string) => push("error", t),
+  info: (t: string) => push("info", t),
+};
+const EMPTY: ToastItem[] = [];
+
+export function Toaster() {
+  const list = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => toasts,
+    () => EMPTY,
+  );
+  const style = {
+    success: { Icon: CheckCircle2, cls: "text-emerald-300", bar: "bg-emerald-400" },
+    error: { Icon: XCircle, cls: "text-rose-300", bar: "bg-rose-400" },
+    info: { Icon: Info, cls: "text-sky-300", bar: "bg-sky-400" },
+  };
+  return (
+    <div className="pointer-events-none fixed right-3 top-3 z-[100] flex w-[min(92vw,380px)] flex-col gap-2 sm:right-5 sm:top-5" aria-live="polite">
+      {list.map((t) => {
+        const s = style[t.kind];
+        return (
+          <div key={t.id} className="toast-in pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-white/10 bg-[#0d0f1a]/90 p-3 pl-4 text-sm text-slate-100 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] backdrop-blur-xl">
+            <span className={cx("absolute inset-y-0 left-0 w-1", s.bar)} />
+            <s.Icon className={cx("mt-0.5 size-4 shrink-0", s.cls)} />
+            <span className="flex-1">{t.text}</span>
+            <button onClick={() => dismiss(t.id)} className="text-slate-500 hover:text-white" aria-label="Închide">
+              <X className="size-4" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

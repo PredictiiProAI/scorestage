@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { staffApi } from "@/lib/client/api";
 import { later, useLiveRefresh } from "@/lib/client/live";
 import type { CompetitionBundle } from "@/lib/types";
+import { toast } from "../ui";
+
+const QUIET = new Set(["setActive", "heartbeat"]);
 
 export function useBundle(competitionId: string | null, live = true) {
   const [bundle, setBundle] = useState<CompetitionBundle | null>(null);
@@ -32,9 +35,11 @@ export function useAction(competitionId: string | null, reload: () => Promise<vo
       try {
         const r = await staffApi(action, { competitionId, ...body });
         await reload();
+        if (!QUIET.has(action)) toast.success("Modificare salvată");
         return r;
       } catch (e) {
         setError((e as Error).message);
+        toast.error((e as Error).message);
         return null;
       } finally {
         setBusy(null);

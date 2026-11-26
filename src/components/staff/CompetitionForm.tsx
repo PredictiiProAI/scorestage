@@ -5,7 +5,7 @@ import { useState } from "react";
 import { staffApi } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, FORMULA_LABEL, PLACEMENT_LABEL } from "@/lib/labels";
 import type { Competition, Criterion, PlacementMode, ScoringFormula } from "@/lib/types";
-import { Button, Field, Input, Notice, Select } from "../ui";
+import { Button, Field, Input, Notice, Segmented, Select, toast } from "../ui";
 
 export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?: Competition; criteria?: Criterion[]; onSaved: (id: string) => void }) {
   const [f, setF] = useState({
@@ -26,19 +26,18 @@ export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?:
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [ok, setOk] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const save = async () => {
     setBusy(true);
     setError("");
-    setOk(false);
     try {
       const r = await staffApi<{ competition: { id: string } }>("saveCompetition", { competition: { ...f, id: initial?.id } });
-      setOk(true);
+      toast.success("Competiția a fost salvată");
       onSaved(r.competition.id);
     } catch (e) {
       setError((e as Error).message);
+      toast.error((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -62,15 +61,13 @@ export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?:
         <Field label="Locație"><Input value={f.location ?? ""} onChange={set("location")} /></Field>
         <Field label="URL logo"><Input value={f.logo_url ?? ""} onChange={set("logo_url")} placeholder="https://…" /></Field>
         <Field label="Culoare accent">
-          <div className="flex gap-2"><input type="color" value={f.accent_color} onChange={set("accent_color")} className="h-10 w-14 rounded bg-transparent" /><Input value={f.accent_color} onChange={set("accent_color")} /></div>
+          <div className="flex gap-2"><input type="color" value={f.accent_color} onChange={set("accent_color")} className="h-10 w-14 cursor-pointer rounded-xl border border-white/10 bg-transparent" /><Input value={f.accent_color} onChange={set("accent_color")} /></div>
         </Field>
         <Field label="Cod organizator" hint="Acces la /admin și /desk doar pentru această competiție. Gol = generat"><Input value={f.organizer_code} onChange={set("organizer_code")} /></Field>
         <Field label="Cod juriu" hint="Codul introdus de jurați pe tabletă. Gol = generat"><Input value={f.judge_join_code} onChange={set("judge_join_code")} className="uppercase" /></Field>
         <Field label="Număr jurați"><Input type="number" min={1} max={50} value={f.num_judges} onChange={set("num_judges")} /></Field>
         <Field label="Formulă de calcul">
-          <Select value={f.scoring_formula} onChange={set("scoring_formula")}>
-            {(Object.keys(FORMULA_LABEL) as ScoringFormula[]).map((k) => <option key={k} value={k}>{FORMULA_LABEL[k]}</option>)}
-          </Select>
+          <Segmented size="sm" value={f.scoring_formula} onChange={(v) => setF({ ...f, scoring_formula: v })} options={(Object.keys(FORMULA_LABEL) as ScoringFormula[]).map((k) => ({ value: k, label: FORMULA_LABEL[k] }))} />
         </Field>
         <Field label="Mod de clasare">
           <Select value={f.placement_mode} onChange={set("placement_mode")}>
@@ -81,9 +78,7 @@ export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?:
           <Input inputMode="decimal" value={f.anomaly_spread_threshold} onChange={set("anomaly_spread_threshold")} />
         </Field>
         <Field label="Status">
-          <Select value={f.status} onChange={set("status")}>
-            {(["draft", "live", "completed"] as const).map((k) => <option key={k} value={k}>{COMPETITION_STATUS_LABEL[k]}</option>)}
-          </Select>
+          <Segmented size="sm" value={f.status} onChange={(v) => setF({ ...f, status: v })} tone={(v) => (v === "live" ? "bg-rose-500/80" : v === "completed" ? "bg-sky-600" : undefined)} options={(["draft", "live", "completed"] as const).map((k) => ({ value: k, label: COMPETITION_STATUS_LABEL[k] }))} />
         </Field>
       </div>
       {initial && criteria.length > 0 && (
@@ -104,7 +99,6 @@ export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?:
         </Field>
       )}
       {error && <Notice kind="error">{error}</Notice>}
-      {ok && <Notice kind="success">Salvat.</Notice>}
       <div><Button loading={busy} onClick={save}><Save className="size-4" /> Salvează</Button></div>
     </div>
   );

@@ -1,13 +1,13 @@
 "use client";
 
-import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, Plus, Ruler, Trash2, Users } from "lucide-react";
+import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, Ruler, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { staffApi } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, fmtDate } from "@/lib/labels";
 import type { CompetitionBundle } from "@/lib/types";
 import { LogoutButton, StaffGate, type StaffInfo } from "../StaffGate";
-import { Badge, Button, Card, Notice, Spinner, Tabs, cx } from "../ui";
+import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, cx } from "../ui";
 import { CompetitionForm } from "./CompetitionForm";
 import { useCompetitionList } from "./CompetitionPicker";
 import { EntriesPanel } from "./EntriesPanel";
@@ -46,18 +46,15 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2">
-        <Link href="/" className="font-bold">ScoreStage</Link>
-        <span className="text-slate-500">/ Administrare</span>
-        <Badge className="ml-2">{isSuper ? "Super admin" : "Organizator"}</Badge>
-        <div className="ml-auto flex items-center gap-2">
-          <Link href="/desk"><Button size="sm" variant="secondary">Masa tehnică</Button></Link>
-          <LogoutButton onClick={logout} />
-        </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 lg:flex-row">
+      <TopBar crumb="Administrare">
+        <Badge className={isSuper ? "bg-violet-500/15 text-violet-200 ring-violet-400/30" : "bg-cyan-500/15 text-cyan-200 ring-cyan-400/30"}>{isSuper ? "Super admin" : "Organizator"}</Badge>
+        <Link href="/desk"><Button size="sm" variant="secondary"><MonitorPlay className="size-4" /> Masa tehnică</Button></Link>
+        <LogoutButton onClick={logout} />
+      </TopBar>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
         {isSuper && (
-          <aside className="flex w-full flex-col gap-2 lg:w-72">
+          <aside className="glass enter flex w-full flex-col gap-2 self-start p-3 lg:sticky lg:top-20 lg:w-72">
+            <div className="px-1 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500">Competiții</div>
             <Button onClick={() => { setCreating(true); setCid(null); }}><Plus className="size-4" /> Competiție nouă</Button>
             <Button variant="secondary" loading={busy} onClick={sample} title="Opțional — date demonstrative"><FlaskConical className="size-4" /> Încarcă eveniment demo</Button>
             {error && <Notice kind="error">{error}</Notice>}
@@ -67,10 +64,10 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
                   <li key={c.id}>
                     <button
                       onClick={() => { setCid(c.id); setCreating(false); }}
-                      className={cx("w-full rounded-lg border px-3 py-2 text-left text-sm", cid === c.id ? "border-[var(--accent)] bg-slate-800" : "border-slate-800 hover:bg-slate-900")}
+                      className={cx("w-full rounded-xl border px-3 py-2.5 text-left text-sm transition-all duration-200 active:scale-[0.98]", cid === c.id ? "border-white/15 bg-white/[0.08] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border-transparent hover:border-white/10 hover:bg-white/[0.04]")}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="size-2.5 rounded-full" style={{ background: c.accent_color }} />
+                        <span className="size-2.5 rounded-full" style={{ background: c.accent_color, boxShadow: `0 0 10px ${c.accent_color}` }} />
                         <span className="flex-1 truncate font-medium">{c.name}</span>
                       </div>
                       <div className="text-xs text-slate-500">{COMPETITION_STATUS_LABEL[c.status]} · {fmtDate(c.event_date)}</div>
@@ -97,7 +94,7 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
               onDeleted={() => { setCid(null); setReloadKey((k) => k + 1); }}
             />
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">
+            <div className="glass enter flex flex-col items-center gap-3 border-dashed p-10 text-center text-slate-400">
               Alege o competiție din listă sau creează una nouă. Fiecare competiție are propriile criterii, scale, reguli de clasare și premii.
             </div>
           )}
@@ -109,17 +106,18 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
 
 function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string; isSuper: boolean; onChanged: () => void; onDeleted: () => void }) {
   const { bundle, error, reload } = useBundle(cid);
-  const { run, busy, error: actError } = useAction(cid, reload);
+  const { run, busy } = useAction(cid, reload);
   const [tab, setTab] = useState<Tab>("settings");
   if (!bundle) return error ? <Notice kind="error">{error}</Notice> : <Spinner />;
   const c = bundle.competition;
   return (
     <div className="flex flex-col gap-3" style={{ ["--accent" as string]: c.accent_color }}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">{c.name}</h1>
-        <a href={`/e/${c.slug}`} target="_blank" rel="noreferrer" className="text-sm text-sky-400 hover:underline">/e/{c.slug}</a>
+        <span className="size-3 rounded-full" style={{ background: c.accent_color, boxShadow: `0 0 14px ${c.accent_color}` }} />
+        <h1 className="mr-auto text-2xl font-bold tracking-tight text-white">{c.name}</h1>
+        {c.status === "live" ? <LiveBadge /> : <Badge>{COMPETITION_STATUS_LABEL[c.status]}</Badge>}
+        <a href={`/e/${c.slug}`} target="_blank" rel="noreferrer" className="rounded-lg bg-white/[0.05] px-2.5 py-1 font-mono text-xs text-cyan-300 ring-1 ring-white/10 transition hover:bg-white/10">/e/{c.slug}</a>
       </div>
-      {actError && <Notice kind="error">{actError}</Notice>}
       <Tabs
         value={tab}
         onChange={setTab}
@@ -133,11 +131,11 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
         ]}
       />
       {tab === "settings" && (
-        <>
+        <div key="settings" className="flex flex-col gap-3">
           <Card title="Setări competiție">
             <CompetitionForm key={c.id + bundle.criteria.length} initial={c} criteria={bundle.criteria} onSaved={() => { reload(); onChanged(); }} />
           </Card>
-          <Card title="Zonă periculoasă">
+          <Card title={<span className="text-rose-300">Zonă periculoasă</span>} className="border-rose-500/20">
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" loading={busy === "loadSample"} onClick={() => confirm("Înlocuiești datele cu un set demonstrativ (criterii, praguri, premii, 36 participanți)?") && run("loadSample")}>
                 <FlaskConical className="size-4" /> Încarcă date demo în această competiție
@@ -159,7 +157,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
               )}
             </div>
           </Card>
-        </>
+        </div>
       )}
       {tab === "criteria" && <CriteriaEditor key={bundle.criteria.map((x) => x.id).join()} bundle={bundle} run={run} busy={busy} />}
       {tab === "thresholds" && <ThresholdsEditor key={bundle.thresholds.map((x) => x.id).join()} bundle={bundle} run={run} busy={busy} />}

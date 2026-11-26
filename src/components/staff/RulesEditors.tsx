@@ -63,7 +63,7 @@ export function CriteriaEditor({ bundle, run, busy }: Props) {
       {bundle.scores.length > 0 && <Notice kind="warning">Există deja note. Ștergerea unui criteriu elimină valorile lui din calcul.</Notice>}
       <div className="flex flex-col gap-3">
         {rows.map((r, i) => (
-          <div key={r.id ?? `new-${i}`} className="rounded-lg border border-slate-800 p-3">
+          <div key={r.id ?? `new-${i}`} className="rounded-lg border border-white/[0.07] p-3">
             <div className="grid gap-2 md:grid-cols-6">
               <Field label="Nume *" className="md:col-span-2"><Input value={r.name} onChange={(e) => upd(i, { name: e.target.value })} /></Field>
               <Field label="Abreviere"><Input value={r.short_name ?? ""} onChange={(e) => upd(i, { short_name: e.target.value })} /></Field>
@@ -138,7 +138,7 @@ export function AwardsEditor({ bundle, run, busy }: Props) {
       <p className="mb-3 text-sm text-slate-400">Premii transversale (ex.: Marele Premiu, Cel mai bun solo). Câștigătorii sunt cei cu nota finală cea mai mare dintre participanții eligibili. Filtre goale = toți participanții.</p>
       <div className="flex flex-col gap-3">
         {rows.map((r, i) => (
-          <div key={r.id ?? `n${i}`} className="rounded-lg border border-slate-800 p-3">
+          <div key={r.id ?? `n${i}`} className="rounded-lg border border-white/[0.07] p-3">
             <div className="grid gap-2 md:grid-cols-4">
               <Field label="Nume premiu *" className="md:col-span-2"><Input value={r.name} onChange={(e) => upd(i, { name: e.target.value })} /></Field>
               <Field label="Premiu / trofeu"><Input value={r.prize_label} onChange={(e) => upd(i, { prize_label: e.target.value })} placeholder="Ex.: Trofeu + 500 lei" /></Field>

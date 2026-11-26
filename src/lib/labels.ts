@@ -10,12 +10,12 @@ export const ENTRY_STATUS_LABEL: Record<EntryStatus, string> = {
 };
 
 export const ENTRY_STATUS_COLOR: Record<EntryStatus, string> = {
-  pending: "bg-slate-700 text-slate-200",
-  on_floor: "bg-emerald-600 text-white",
-  completed: "bg-sky-700 text-white",
-  dns: "bg-rose-800 text-rose-100",
-  postponed: "bg-amber-700 text-amber-50",
-  reperform: "bg-fuchsia-700 text-white",
+  pending: "bg-white/[0.07] text-slate-300",
+  on_floor: "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40 shadow-[0_0_14px_-4px_rgb(16_185_129/0.7)]",
+  completed: "bg-sky-500/15 text-sky-300 ring-sky-400/30",
+  dns: "bg-rose-500/15 text-rose-300 ring-rose-400/30",
+  postponed: "bg-amber-500/15 text-amber-300 ring-amber-400/30",
+  reperform: "bg-fuchsia-500/15 text-fuchsia-300 ring-fuchsia-400/30",
 };
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = {

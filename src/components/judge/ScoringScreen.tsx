@@ -8,7 +8,7 @@ import { scoreQueue, type QueuedScore } from "@/lib/client/offline-queue";
 import { categoryLabel, judgeTotal, round } from "@/lib/scoring";
 import { ENTRY_STATUS_LABEL, fmtScore } from "@/lib/labels";
 import type { Criterion, Entry } from "@/lib/types";
-import { Badge, Button, Modal, Notice, Textarea, cx } from "../ui";
+import { Badge, Button, LiveBadge, Modal, Notice, Textarea, cx } from "../ui";
 import type { JudgeState } from "./JudgeApp";
 
 type Draft = { values: Record<string, number | undefined>; penalties: number; notes: string };
@@ -121,13 +121,14 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
       {!entry ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-700 p-8 text-center">
+        <div className="glass enter flex flex-col items-center gap-3 p-10 text-center">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-white/[0.05] ring-1 ring-white/10"><span className="live-dot text-[var(--accent)]" /></span>
           <p className="text-lg font-semibold">Așteaptă următoarea intrare pe scenă</p>
           <p className="text-sm text-slate-400">Masa tehnică va activa automat următorul participant.</p>
           {state.upcoming.length > 0 && (
             <ul className="w-full max-w-md text-left text-sm">
               {state.upcoming.slice(0, 5).map((e) => (
-                <li key={e.id} className="flex justify-between border-b border-slate-800 py-1">
+                <li key={e.id} className="flex justify-between border-b border-white/[0.07] py-1">
                   <span>#{e.start_number ?? "—"} {e.entry_name}</span>
                   <span className="text-slate-500">{ENTRY_STATUS_LABEL[e.status]}</span>
                 </li>
@@ -139,9 +140,14 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
         <>
           <EntryCard entry={entry} onWrong={() => setAlertOpen(true)} />
           {submitted && !submitted.unlocked_for_edit && (
-            <Notice kind="success">
-              <span className="flex items-center gap-2"><CheckCircle2 className="size-4" /> Notă trimisă: {fmtScore(submitted.total_score, 3)}. Pentru corecturi, cere deblocarea la masa tehnică.</span>
-            </Notice>
+            <div className="enter flex items-center gap-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 shadow-[0_0_50px_-20px_rgb(16_185_129)]">
+              <span className="pad-pop flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_0_30px_-4px_rgb(16_185_129)]"><CheckCircle2 className="size-7" /></span>
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold text-emerald-100">Notă trimisă</div>
+                <div className="text-xs text-emerald-200/70">Pentru corecturi, cere deblocarea la masa tehnică.</div>
+              </div>
+              <div className="tabular text-3xl font-black text-emerald-200">{fmtScore(submitted.total_score, 3)}</div>
+            </div>
           )}
           {submitted?.unlocked_for_edit && <Notice kind="warning">Masa tehnică a deblocat nota pentru corectură. Modifică și retrimite.</Notice>}
           {entry.is_locked && !submitted && <Notice kind="warning"><span className="flex items-center gap-2"><Lock className="size-4" /> Intrarea este închisă de masa tehnică.</span></Notice>}
@@ -159,13 +165,13 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
             ))}
           </div>
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <div className="glass p-4">
               <div className="mb-2 text-sm font-medium">Penalizări</div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="lg" disabled={!editable} onClick={() => setDraft({ penalties: Math.max(0, round(draft.penalties - 0.1)) })} aria-label="Scade penalizarea">
                   <Minus />
                 </Button>
-                <div className="tabular flex-1 text-center text-3xl font-bold">{fmtScore(draft.penalties)}</div>
+                <div className={cx("tabular flex-1 text-center text-4xl font-black", draft.penalties > 0 ? "text-rose-300" : "text-slate-300")}>{fmtScore(draft.penalties)}</div>
                 <Button variant="secondary" size="lg" disabled={!editable} onClick={() => setDraft({ penalties: round(draft.penalties + 0.1) })} aria-label="Crește penalizarea">
                   <Plus />
                 </Button>
@@ -177,7 +183,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
                 <Button variant="ghost" size="sm" disabled={!editable} onClick={() => setDraft({ penalties: 0 })}>Resetează</Button>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <div className="glass p-4">
               <div className="mb-2 text-sm font-medium">Observații (opțional)</div>
               <Textarea rows={3} value={draft.notes} disabled={!editable} onChange={(e) => setDraft({ notes: e.target.value })} />
             </div>
@@ -186,16 +192,17 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
       )}
 
       {entry && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 p-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#06070d]/75 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
+          <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
           <div className="mx-auto flex max-w-5xl items-center gap-3">
             <div className="flex-1">
-              <div className="text-xs text-slate-400">Total jurat</div>
-              <div className="tabular text-3xl font-bold">{complete ? fmtScore(total, 3) : "—"}</div>
+              <div className="text-[11px] font-medium uppercase tracking-widest text-slate-400">Total jurat</div>
+              <div key={complete ? total : "x"} className={cx("tabular pad-pop text-4xl font-black", complete ? "glow-text text-white" : "text-slate-600")}>{complete ? fmtScore(total, 3) : "—"}</div>
             </div>
             {queued ? (
               <Badge className="bg-amber-700 text-white">În sincronizare…</Badge>
             ) : (
-              <Button size="lg" disabled={!editable || !complete} onClick={() => setConfirm(true)}>
+              <Button size="lg" className="min-w-44" disabled={!editable || !complete} onClick={() => setConfirm(true)}>
                 <Send className="size-5" /> Trimite nota
               </Button>
             )}
@@ -210,12 +217,12 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
             <table className="w-full text-sm">
               <tbody>
                 {criteria.map((c) => (
-                  <tr key={c.id} className="border-b border-slate-800">
+                  <tr key={c.id} className="border-b border-white/[0.07]">
                     <td className="py-1">{c.name}</td>
                     <td className="tabular py-1 text-right font-semibold">{fmtScore(draft.values[c.id] as number)}</td>
                   </tr>
                 ))}
-                <tr className="border-b border-slate-800">
+                <tr className="border-b border-white/[0.07]">
                   <td className="py-1">Penalizări</td>
                   <td className="tabular py-1 text-right">−{fmtScore(draft.penalties)}</td>
                 </tr>
@@ -241,11 +248,12 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
 
 function EntryCard({ entry, onWrong }: { entry: Entry; onWrong: () => void }) {
   return (
-    <div className="rounded-xl border-2 border-[var(--accent)] bg-slate-900 p-4">
+    <div key={entry.id} className="glass stage-card enter p-4 sm:p-5">
+      <div className="mb-3"><LiveBadge label="Pe scenă" /></div>
       <div className="flex items-start gap-3">
-        <div className="tabular rounded-lg bg-[var(--accent)] px-3 py-2 text-2xl font-black text-white">#{entry.start_number ?? "—"}</div>
+        <div className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2.5 text-3xl font-black text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_40px_-8px_var(--accent)]">#{entry.start_number ?? "—"}</div>
         <div className="min-w-0 flex-1">
-          <div className="text-xl font-bold leading-tight">{entry.entry_name}</div>
+          <div className="text-2xl font-bold leading-tight tracking-tight text-white">{entry.entry_name}</div>
           {entry.participants.length > 0 && <div className="text-sm text-slate-300">{entry.participants.join(", ")}</div>}
           <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-400">
             {entry.club_name && <span>{entry.club_name}</span>}
@@ -285,7 +293,7 @@ function CriterionPad({ c, format, value, disabled, onChange }: { c: Criterion; 
     .sort((a, b) => Number(b.value) - Number(a.value))[0]?.label;
   const set = (v: number) => onChange(Math.min(max, Math.max(min, round(Math.round((v - min) / step) * step + min))));
   return (
-    <div className={cx("rounded-xl border bg-slate-900/70 p-3", value === undefined ? "border-slate-700" : "border-emerald-800")}>
+    <div className={cx("glass enter p-4 transition-all duration-300", value !== undefined && "border-[color-mix(in_srgb,var(--accent)_55%,transparent)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_0_40px_-18px_var(--accent)]")}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-semibold">{c.name}</div>
@@ -293,7 +301,7 @@ function CriterionPad({ c, format, value, disabled, onChange }: { c: Criterion; 
           {hint && <div className="mt-1 rounded bg-sky-950/70 px-2 py-1 text-xs text-sky-200">{hint}</div>}
         </div>
         <div className="text-right">
-          <div className="tabular text-4xl font-black">{value === undefined ? "—" : fmtScore(value)}</div>
+          <div key={value ?? "x"} className={cx("tabular pad-pop text-5xl font-black", value === undefined ? "text-slate-600" : "glow-text text-white")}>{value === undefined ? "—" : fmtScore(value)}</div>
           <div className="text-xs text-slate-500">{label ?? `${fmtScore(min)}–${fmtScore(max)}`}</div>
         </div>
       </div>
@@ -316,15 +324,17 @@ function CriterionPad({ c, format, value, disabled, onChange }: { c: Criterion; 
           <Plus />
         </Button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-2">
         {quick.map((v) => (
           <button
             key={v}
             disabled={disabled}
             onClick={() => set(v)}
             className={cx(
-              "tabular h-10 min-w-11 rounded-lg px-2 text-sm font-semibold disabled:opacity-40",
-              value === v ? "bg-[var(--accent)] text-white" : "bg-slate-800 text-slate-200 hover:bg-slate-700",
+              "tabular h-14 min-w-14 flex-1 rounded-xl px-2 text-lg font-bold ring-1 transition-all duration-150 active:scale-90 disabled:opacity-40",
+              value === v
+                ? "pad-pop bg-[var(--accent)] text-white ring-white/30 shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_0_28px_-4px_var(--accent)]"
+                : "bg-white/[0.05] text-slate-200 ring-white/10 hover:bg-white/[0.1] hover:ring-white/20",
             )}
           >
             {fmtScore(v)}

@@ -7,7 +7,7 @@ import { downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
 import { categoryKey, categoryLabel } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
-import { Badge, Button, Card, Input, Notice, Spinner, Tabs, cx } from "../ui";
+import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
 
 type Tab = "live" | "results" | "awards";
@@ -32,15 +32,18 @@ export function PublicEvent({ slug }: { slug: string }) {
   const publishedCats = [...new Set(data.entries.map(categoryKey))].filter((k) => visOf(k) === "published");
   return (
     <div className="flex flex-1 flex-col" style={{ ["--accent" as string]: c.accent_color }}>
-      <header className="border-b border-slate-800 bg-[color-mix(in_srgb,var(--accent)_25%,transparent)] px-4 py-4">
-        <div className="mx-auto flex max-w-5xl items-center gap-3">
+      <header className="relative overflow-hidden border-b border-white/[0.07] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_120%_at_20%_0%,color-mix(in_srgb,var(--accent)_40%,transparent),transparent_70%)]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
+        <div className="enter mx-auto flex max-w-5xl items-center gap-4">
           {c.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.logo_url} alt="" className="size-14 rounded-lg bg-white object-contain p-1" />
+            <img src={c.logo_url} alt="" className="size-16 rounded-2xl bg-white/90 object-contain p-1 shadow-[0_0_30px_-6px_var(--accent)]" />
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold leading-tight">{c.name}</h1>
-            <div className="flex flex-wrap gap-3 text-sm text-slate-300">
+            <div className="mb-1">{c.status === "live" ? <LiveBadge /> : null}</div>
+            <h1 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">{c.name}</h1>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-300 [&>span]:rounded-full [&>span]:bg-white/[0.06] [&>span]:px-2.5 [&>span]:py-1 [&>span]:ring-1 [&>span]:ring-white/10">
               {c.event_date && <span className="flex items-center gap-1"><CalendarDays className="size-4" /> {fmtDate(c.event_date)}</span>}
               {c.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {c.location}</span>}
               <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>
@@ -49,23 +52,23 @@ export function PublicEvent({ slug }: { slug: string }) {
           <a href={`/e/${c.slug}/screen`} className="hidden sm:block"><Button variant="secondary" size="sm"><MonitorPlay className="size-4" /> Ecran</Button></a>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 p-3">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
         {c.status === "completed" && <Notice kind="success">Competiția s-a încheiat. Mulțumim tuturor participanților!</Notice>}
         {active && (
-          <div className="rounded-xl border-2 border-[var(--accent)] bg-slate-900 p-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">Acum pe scenă</div>
-            <div className="mt-1 flex items-center gap-3">
-              <span className="tabular rounded-lg bg-[var(--accent)] px-3 py-1 text-xl font-black text-white">#{active.start_number ?? "—"}</span>
+          <div key={active.id} className="glass stage-card enter p-5">
+            <LiveBadge label="Acum pe scenă" />
+            <div className="mt-3 flex items-center gap-4">
+              <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
               <div className="min-w-0">
-                <div className="text-lg font-bold">{active.entry_name}</div>
+                <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
                 <div className="text-sm text-slate-400">{[active.club_name, categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
               </div>
             </div>
           </div>
         )}
         <div className="relative">
-          <Search className="absolute left-3 top-3 size-4 text-slate-500" />
-          <Input className="pl-9" placeholder="Caută după nume, club sau număr de start…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          <Input className="h-12 pl-11" placeholder="Caută după nume, club sau număr de start…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Tabs
           value={tab}
@@ -76,11 +79,13 @@ export function PublicEvent({ slug }: { slug: string }) {
             { id: "awards", label: `Premii speciale (${data.awards.length})`, icon: <Award className="size-4" /> },
           ]}
         />
+        <div key={tab} className="contents">
         {tab === "live" && <RunOrder data={data} q={q} visOf={visOf} />}
         {tab === "results" && <Results data={data} cats={publishedCats} q={q} />}
         {tab === "awards" && <Awards data={data} />}
+        </div>
       </main>
-      <footer className="py-4 text-center text-xs text-slate-600">ScoreStage · rezultate live</footer>
+      <footer className="border-t border-white/[0.06] py-6 text-center text-xs text-slate-600">ScoreStage · rezultate live</footer>
     </div>
   );
 }
@@ -99,7 +104,7 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
         {list.slice(0, limit).map((e) => {
           const pub = visOf(categoryKey(e)) === "published";
           return (
-            <li key={e.id} className={cx("flex items-center gap-3 border-t border-slate-800 py-2 first:border-0", e.id === data.competition.active_entry_id && "bg-emerald-950/40")}>
+            <li key={e.id} className={cx("flex items-center gap-3 border-t border-white/[0.07] py-2 first:border-0", e.id === data.competition.active_entry_id && "bg-emerald-500/10")}>
               <span className="tabular w-12 text-right font-semibold text-slate-400">#{e.start_number ?? "—"}</span>
               <div className="min-w-0 flex-1">
                 <div className="truncate">{e.entry_name}</div>
@@ -157,8 +162,8 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
         <Card key={k} title={categoryLabel(k)}>
           <ul>
             {list.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center gap-3 border-t border-slate-800 py-2 first:border-0">
-                <span className={cx("flex size-9 items-center justify-center rounded-full font-black", e.computed_place === 1 ? "bg-amber-400 text-black" : e.computed_place === 2 ? "bg-slate-300 text-black" : e.computed_place === 3 ? "bg-amber-700 text-white" : "bg-slate-800")}>
+              <li key={e.id} className="flex flex-wrap items-center gap-3 border-t border-white/[0.07] py-2 first:border-0">
+                <span className={cx("flex size-10 items-center justify-center rounded-full font-black ring-1 ring-white/15", e.computed_place === 1 ? "bg-gradient-to-br from-amber-200 to-amber-500 text-black shadow-[0_0_20px_-4px_rgb(251_191_36)]" : e.computed_place === 2 ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_16px_-6px_rgb(226_232_240)]" : e.computed_place === 3 ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_16px_-6px_rgb(180_83_9)]" : "bg-white/[0.06]")}>
                   {e.computed_place}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -189,7 +194,7 @@ function Awards({ data }: { data: PublicData }) {
             {a.winners.map((id) => {
               const e = byId.get(id);
               return e ? (
-                <li key={id} className="flex items-center gap-2 border-t border-slate-800 py-2 first:border-0">
+                <li key={id} className="flex items-center gap-2 border-t border-white/[0.07] py-2 first:border-0">
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">#{e.start_number ?? "—"} {e.entry_name}</div>
                     <div className="text-xs text-slate-500">{e.club_name}</div>

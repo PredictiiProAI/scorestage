@@ -32,7 +32,7 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
           </thead>
           <tbody>
             {bundle.seats.map((s) => (
-              <tr key={s.id} className="border-t border-slate-800">
+              <tr key={s.id} className="border-t border-white/[0.07]">
                 <td className="py-2 font-semibold">{s.seat_number}</td>
                 {showPins && <td className="font-mono">{s.seat_pin}</td>}
                 <td>

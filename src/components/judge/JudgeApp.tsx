@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, LogOut, ShieldCheck, Wifi, WifiOff } from "lucide-react";
+import { Gavel, LogIn, LogOut, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { ApiError, judgeApi, judgeSession, type JudgeSession } from "@/lib/clien
 import { later, useLiveRefresh, useOnline } from "@/lib/client/live";
 import type { Competition, Criterion, Entry, JudgeSeat } from "@/lib/types";
 import { SignaturePad } from "../SignaturePad";
-import { Button, Card, Field, Input, Notice, Select, Spinner } from "../ui";
+import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner } from "../ui";
 import { ScoringScreen } from "./ScoringScreen";
 
 export interface MyScore {
@@ -95,7 +95,8 @@ export function JudgeApp() {
   if (!state) return <Spinner label={error || "Se încarcă datele juriului…"} />;
 
   const header = (
-    <header className="flex items-center gap-3 border-b border-slate-800 bg-slate-950/90 px-3 py-2">
+    <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/[0.07] bg-[#06070d]/70 px-3 py-2 backdrop-blur-xl sm:px-5">
+      <span className="size-2.5 shrink-0 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{state.competition.name}</div>
         <div className="truncate text-xs text-slate-400">
@@ -103,8 +104,8 @@ export function JudgeApp() {
           {state.seat.judge_name ? ` · ${state.seat.judge_name}` : ""}
         </div>
       </div>
-      <span className={`flex items-center gap-1 text-xs ${online ? (realtime ? "text-emerald-400" : "text-amber-400") : "text-rose-400"}`}>
-        {online ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
+      <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${online ? (realtime ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30" : "bg-amber-500/10 text-amber-300 ring-amber-400/30") : "bg-rose-500/15 text-rose-300 ring-rose-400/40"}`}>
+        {online ? (realtime ? <LiveDot /> : <Wifi className="size-3.5" />) : <WifiOff className="size-3.5" />}
         {online ? (realtime ? "Live" : "Conectat") : "Offline"}
       </span>
       <Button variant="ghost" size="sm" onClick={logout} aria-label="Ieșire">
@@ -128,8 +129,12 @@ export function JudgeApp() {
       <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
         {header}
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-          <ShieldCheck className="size-14 animate-pulse text-[var(--accent)]" />
-          <h1 className="text-xl font-semibold">Așteaptă aprobarea mesei tehnice</h1>
+          <div className="spotlight relative isolate">
+            <span className="flex size-24 items-center justify-center rounded-3xl bg-[radial-gradient(circle_at_30%_25%,color-mix(in_srgb,var(--accent)_60%,transparent),transparent_75%)] ring-1 ring-white/15 shadow-[0_0_60px_-10px_var(--accent)]">
+              <ShieldCheck className="size-12 animate-pulse text-white" />
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Așteaptă aprobarea mesei tehnice</h1>
           <p className="text-sm text-slate-400">Check-in trimis ca „{state.seat.judge_name}”. Ecranul se actualizează automat.</p>
           <Button variant="secondary" onClick={load}>Verifică din nou</Button>
         </main>
@@ -198,8 +203,18 @@ function JoinScreen({
   };
 
   return (
-    <main className="no-overscroll mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 p-4">
-      <Card title="Intrare juriu">
+    <main className="no-overscroll mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 py-10">
+      <div className="spotlight relative isolate">
+      <div className="glass enter p-6 sm:p-7">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-[radial-gradient(circle_at_30%_25%,rgb(167_139_250/0.6),rgb(124_58_237/0.12)_70%)] ring-1 ring-white/15 shadow-[0_0_50px_-8px_#7c3aed]">
+            <Gavel className="size-8 text-white" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-white">Intrare juriu</h1>
+            <p className="text-sm text-slate-400">Scanează codul QR sau introdu codul competiției</p>
+          </div>
+        </div>
         {!comp ? (
           <form
             onSubmit={(e) => {
@@ -209,14 +224,14 @@ function JoinScreen({
             className="flex flex-col gap-3"
           >
             <Field label="Codul competiției" hint="Primit de la organizator sau scanat din codul QR.">
-              <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoFocus />
+              <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoFocus className="h-14 text-center font-mono text-2xl font-bold uppercase tracking-[0.35em]" placeholder="••••••" />
             </Field>
             {error && <Notice kind="error">{error}</Notice>}
-            <Button type="submit" loading={busy} disabled={!code.trim()}>Continuă</Button>
+            <Button type="submit" size="lg" loading={busy} disabled={!code.trim()}>Continuă</Button>
           </form>
         ) : (
           <form onSubmit={join} className="flex flex-col gap-3">
-            <div className="rounded-lg bg-slate-800/60 p-3 text-sm">
+            <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3 text-sm">
               <div className="font-semibold">{comp.competition.name}</div>
               <button type="button" className="text-xs text-slate-400 underline" onClick={() => setComp(null)}>
                 Schimbă codul
@@ -234,16 +249,17 @@ function JoinScreen({
               </Select>
             </Field>
             <Field label="PIN loc">
-              <Input value={pin} onChange={(e) => setPin(e.target.value)} inputMode="numeric" autoComplete="one-time-code" />
+              <Input value={pin} onChange={(e) => setPin(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className="h-14 text-center font-mono text-2xl tracking-[0.5em]" />
             </Field>
             {error && <Notice kind="error">{error}</Notice>}
-            <Button type="submit" loading={busy} disabled={!seat || !pin.trim()}>
+            <Button type="submit" size="lg" loading={busy} disabled={!seat || !pin.trim()}>
               <LogIn className="size-4" /> Intră pe loc
             </Button>
           </form>
         )}
-      </Card>
-      <Link href="/" className="text-center text-sm text-slate-500">← ScoreStage</Link>
+      </div>
+      </div>
+      <Link href="/" className="text-center text-sm text-slate-500 transition hover:text-slate-200">← ScoreStage</Link>
     </main>
   );
 }

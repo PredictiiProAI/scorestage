@@ -1,15 +1,14 @@
 "use client";
 
-import { AlertTriangle, Bell, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Users, Vote, Wifi } from "lucide-react";
-import Link from "next/link";
+import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Users, Vote, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
 import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry, EntryStatus, Visibility } from "@/lib/types";
 import { LogoutButton, StaffGate } from "../StaffGate";
-import { Badge, Button, Card, Input, Modal, Notice, Select, Spinner, Tabs, cx } from "../ui";
+import { Badge, Button, Card, Input, LiveBadge, LiveDot, Modal, Notice, Segmented, Spinner, Tabs, TopBar, cx } from "../ui";
 import { CompetitionPicker, useCompetitionList } from "./CompetitionPicker";
-import { SeatsPanel } from "./SeatsPanel";
+import { SeatsPanel, isOnline } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
 
 type Tab = "floor" | "judges" | "results" | "ties" | "alerts";
@@ -32,32 +31,30 @@ function Desk({ initial, logout }: { initial: string | null; logout: () => void 
     setPicked(id);
   };
   const { bundle, error, reload, connected } = useBundle(cid);
-  const { run, busy, error: actError } = useAction(cid, reload);
+  const { run, busy } = useAction(cid, reload);
   const [tab, setTab] = useState<Tab>("floor");
 
   return (
     <div className="flex flex-1 flex-col" style={{ ["--accent" as string]: bundle?.competition.accent_color ?? "#7c3aed" }}>
-      <header className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2">
-        <Link href="/" className="font-bold">ScoreStage</Link>
-        <span className="text-slate-500">/ Masa tehnică</span>
+      <TopBar crumb="Masa tehnică">
         {list && list.length > 1 && <CompetitionPicker list={list} value={cid} onChange={setCid} />}
-        <span className={cx("ml-auto flex items-center gap-1 text-xs", connected ? "text-emerald-400" : "text-slate-500")}>
-          <Wifi className="size-4" /> {connected ? "Realtime" : "Polling"}
+        <span className={cx("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1", connected ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30" : "bg-white/[0.05] text-slate-400 ring-white/10")}>
+          {connected ? <LiveDot /> : <Wifi className="size-3.5" />} {connected ? "Realtime" : "Polling"}
         </span>
         <LogoutButton onClick={logout} />
-      </header>
+      </TopBar>
       {!cid ? (
-        <p className="p-6 text-slate-400">{list?.length === 0 ? "Nu există competiții. Creează una în Administrare." : "Alege o competiție."}</p>
+        <p className="mx-auto w-full max-w-7xl px-4 py-10 text-slate-400 sm:px-6 lg:px-8">{list?.length === 0 ? "Nu există competiții. Creează una în Administrare." : "Alege o competiție."}</p>
       ) : !bundle ? (
         <Spinner label={error || undefined} />
       ) : (
-        <DeskBody bundle={bundle} run={run} busy={busy} error={actError} tab={tab} setTab={setTab} />
+        <DeskBody bundle={bundle} run={run} busy={busy} tab={tab} setTab={setTab} />
       )}
     </div>
   );
 }
 
-function DeskBody({ bundle, run, busy, error, tab, setTab }: { bundle: CompetitionBundle; run: Run; busy: string | null; error: string; tab: Tab; setTab: (t: Tab) => void }) {
+function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundle; run: Run; busy: string | null; tab: Tab; setTab: (t: Tab) => void }) {
   const c = bundle.competition;
   const computed = useMemo(
     () => computeAll(c, bundle.criteria, bundle.thresholds, bundle.entries, bundle.scores, bundle.tieBreaks),
@@ -65,17 +62,35 @@ function DeskBody({ bundle, run, busy, error, tab, setTab }: { bundle: Competiti
   );
   const pending = bundle.seats.filter((s) => s.status === "pending").length;
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3">
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">{c.name}</h1>
-        <Select value={c.status} onChange={(e) => run("setCompetitionStatus", { status: e.target.value })} className="w-auto">
-          {(["draft", "live", "completed"] as const).map((s) => <option key={s} value={s}>{COMPETITION_STATUS_LABEL[s]}</option>)}
-        </Select>
+        <span className="size-3 rounded-full" style={{ background: c.accent_color, boxShadow: `0 0 14px ${c.accent_color}` }} />
+        <h1 className="mr-auto text-2xl font-bold tracking-tight text-white">{c.name}</h1>
+        <Segmented
+          size="sm"
+          value={c.status}
+          onChange={(v) => run("setCompetitionStatus", { status: v })}
+          tone={(v) => (v === "live" ? "bg-rose-500/80" : v === "completed" ? "bg-sky-600" : undefined)}
+          options={(["draft", "live", "completed"] as const).map((s) => ({ value: s, label: s === "live" ? <span className="flex items-center gap-1.5">{c.status === "live" && <LiveDot className="text-white" />}{COMPETITION_STATUS_LABEL[s]}</span> : COMPETITION_STATUS_LABEL[s] }))}
+        />
         <a href={`/e/${c.slug}`} target="_blank" rel="noreferrer"><Button variant="secondary" size="sm"><ExternalLink className="size-4" /> Pagina publică</Button></a>
         <a href={`/e/${c.slug}/screen`} target="_blank" rel="noreferrer"><Button variant="secondary" size="sm"><MonitorPlay className="size-4" /> Ecran TV</Button></a>
       </div>
       {c.status === "draft" && <Notice kind="warning">Competiția este „Ciornă”: pagina publică nu este vizibilă. Treci pe „Live” la start.</Notice>}
-      {error && <Notice kind="error">{error}</Notice>}
+      {(computed.podiumTies.length > 0 || bundle.tieBreaks.some((t) => t.status === "open")) && tab !== "ties" && (
+        <button onClick={() => setTab("ties")} className="enter flex items-center gap-3 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 px-4 py-2.5 text-left text-sm text-fuchsia-100 shadow-[0_0_30px_-10px_rgb(232_121_249)] transition hover:bg-fuchsia-500/15">
+          <Vote className="size-5 text-fuchsia-300" />
+          <span className="flex-1"><b>Departajare necesară</b> — {computed.podiumTies.length} egalitate(i) pe podium{bundle.tieBreaks.some((t) => t.status === "open") ? ", vot deschis pe tablete" : ""}.</span>
+          <ChevronRight className="size-4" />
+        </button>
+      )}
+      {bundle.alerts.length > 0 && tab !== "alerts" && (
+        <button onClick={() => setTab("alerts")} className="alarm enter flex items-center gap-3 rounded-xl border border-rose-400/50 bg-rose-500/10 px-4 py-2.5 text-left text-sm text-rose-100">
+          <Bell className="size-5 text-rose-300" />
+          <span className="flex-1"><b>{bundle.alerts.length} alertă(e) de la juriu</b> — verifică intrarea de pe scenă.</span>
+          <ChevronRight className="size-4" />
+        </button>
+      )}
       <Tabs
         value={tab}
         onChange={setTab}
@@ -121,37 +136,65 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
   return (
     <div className="grid gap-3 xl:grid-cols-[1.2fr_1fr]">
       <div className="flex flex-col gap-3">
-        <Card
-          title="Pe scenă acum"
-          actions={
-            <>
+        <section className={cx("glass enter relative overflow-hidden p-5", active && "stage-card", spreadAlert && "alarm border-rose-400/60")}>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {active ? <LiveBadge label="Acum pe scenă" /> : <span className="text-xs font-semibold uppercase tracking-widest text-slate-500">Scena e liberă</span>}
+            <div className="ml-auto flex gap-2">
               <Button size="sm" variant="secondary" disabled={!prevEntry} onClick={() => prevEntry && run("setActive", { entryId: prevEntry.id }, "prev")}><ChevronLeft className="size-4" /> Anterior</Button>
               <Button size="sm" disabled={!nextEntry} loading={busy === "next"} onClick={() => nextEntry && run("setActive", { entryId: nextEntry.id }, "next")}>Următorul <ChevronRight className="size-4" /></Button>
-            </>
-          }
-        >
+            </div>
+          </div>
           {!active ? (
             <p className="text-sm text-slate-400">Nicio intrare activă. {nextEntry ? `Următorul: #${nextEntry.start_number ?? "—"} ${nextEntry.entry_name}` : ""}</p>
           ) : (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-start gap-3">
-                <div className="tabular rounded-lg bg-[var(--accent)] px-3 py-2 text-2xl font-black text-white">#{active.start_number ?? "—"}</div>
+            <div key={active.id} className="enter flex flex-col gap-4">
+              <div className="flex items-start gap-4">
+                <div className="tabular flex min-w-20 items-center justify-center rounded-2xl bg-[var(--accent)] px-4 py-3 text-3xl font-black text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-lg font-bold">{active.entry_name}</div>
-                  <div className="text-sm text-slate-400">{[active.club_name, categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
+                  <div className="text-2xl font-bold leading-tight tracking-tight text-white">{active.entry_name}</div>
+                  {active.participants.length > 1 && <div className="truncate text-sm text-slate-300">{active.participants.join(", ")}</div>}
+                  <div className="mt-1 text-sm text-slate-400">{[active.club_name, categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
                 </div>
                 <Badge className={ENTRY_STATUS_COLOR[active.status]}>{ENTRY_STATUS_LABEL[active.status]}</Badge>
               </div>
               <StatusButtons entry={active} run={run} />
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span>Note: <b>{res?.count ?? 0}/{approved.length}</b></span>
-                <span>Final: <b className="tabular text-lg">{fmtScore(res?.final ?? null, 3)}</b></span>
-                <span>Dispersie: <b className={spreadAlert ? "text-rose-400" : ""}>{fmtScore(res?.spread ?? 0, 2)}</b></span>
-                <Button size="sm" variant="ghost" onClick={() => run("setEntryLock", { entryId: active.id, locked: !active.is_locked })}>
+              <div className="grid grid-cols-3 gap-2">
+                <Stat label="Note primite" value={`${res?.count ?? 0}/${approved.length}`} />
+                <Stat label="Scor final" value={fmtScore(res?.final ?? null, 3)} big />
+                <Stat label="Dispersie" value={fmtScore(res?.spread ?? 0, 2)} danger={!!spreadAlert} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {bundle.seats.map((seat) => {
+                  const s = scoresFor(active.id).find((x) => x.seat_id === seat.id);
+                  const on = isOnline(seat.last_seen_at);
+                  return (
+                    <span
+                      key={seat.id}
+                      className={cx(
+                        "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ring-1 transition-all duration-300",
+                        s
+                          ? s.unlocked_for_edit
+                            ? "bg-amber-500/15 text-amber-200 ring-amber-400/40"
+                            : "bg-emerald-500/15 text-emerald-200 ring-emerald-400/50 shadow-[0_0_18px_-4px_rgb(16_185_129/0.8)]"
+                          : "bg-white/[0.04] text-slate-400 ring-white/10",
+                      )}
+                    >
+                      {s ? <CheckCircle2 className="size-3.5" /> : <span className={cx("size-2 rounded-full", on ? "bg-emerald-400" : "bg-slate-600")} />}
+                      Loc {seat.seat_number}
+                      {seat.judge_name && <span className="hidden max-w-28 truncate opacity-70 sm:inline">· {seat.judge_name}</span>}
+                    </span>
+                  );
+                })}
+                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => run("setEntryLock", { entryId: active.id, locked: !active.is_locked })}>
                   {active.is_locked ? <><Unlock className="size-4" /> Redeschide</> : <><Lock className="size-4" /> Închide notarea</>}
                 </Button>
               </div>
-              {spreadAlert && <Notice kind="error"><span className="flex items-center gap-2"><AlertTriangle className="size-4" /> Diferență mare între jurați ({fmtScore(res!.spread)} &gt; {fmtScore(threshold)}). Verifică notele.</span></Notice>}
+              {spreadAlert && (
+                <div className="flex items-center gap-3 rounded-xl border border-rose-400/50 bg-rose-500/15 px-4 py-3 text-sm text-rose-100">
+                  <AlertTriangle className="size-6 shrink-0 animate-pulse text-rose-300" />
+                  <span><b className="uppercase tracking-wide">Anomalie de notare</b> — diferență mare între jurați ({fmtScore(res!.spread)} &gt; {fmtScore(threshold)}). Verifică notele.</span>
+                </div>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-slate-400">
@@ -167,13 +210,13 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                     {bundle.seats.map((seat) => {
                       const s = scoresFor(active.id).find((x) => x.seat_id === seat.id);
                       return (
-                        <tr key={seat.id} className="border-t border-slate-800">
+                        <tr key={seat.id} className="border-t border-white/[0.07]">
                           <td className="py-1.5">{seat.seat_number}<div className="text-xs text-slate-500">{seat.judge_name ?? "—"}</div></td>
                           {bundle.criteria.map((cr) => <td key={cr.id} className="tabular">{s ? fmtScore(s.criteria_scores[cr.id]) : "·"}</td>)}
                           <td className="tabular">{s ? fmtScore(s.penalties) : "·"}</td>
                           <td className="tabular font-semibold">
                             {s ? fmtScore(s.total_score, 3) : <span className="text-slate-500">așteaptă</span>}
-                            {s?.entered_by_desk && <Badge className="ml-1 bg-slate-700 text-[10px]">masă</Badge>}
+                            {s?.entered_by_desk && <Badge className="ml-1 bg-white/10 text-[10px]">masă</Badge>}
                             {s?.unlocked_for_edit && <Badge className="ml-1 bg-amber-700 text-[10px]">deblocat</Badge>}
                           </td>
                           <td className="flex justify-end gap-1 py-1">
@@ -189,7 +232,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
               </div>
             </div>
           )}
-        </Card>
+        </section>
         {active && backup && (
           <BackupScoreModal bundle={bundle} entry={active} seatId={backup.seatId} onClose={() => setBackup(null)} run={run} />
         )}
@@ -200,7 +243,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
             {filtered.slice(0, 400).map((e) => {
               const r = computed.results.get(e.id);
               return (
-                <li key={e.id} className={cx("flex items-center gap-2 border-t border-slate-800 py-1.5 text-sm", e.id === c.active_entry_id && "bg-emerald-950/40")}>
+                <li key={e.id} className={cx("flex items-center gap-2 border-t border-white/[0.07] py-1.5 text-sm", e.id === c.active_entry_id && "bg-emerald-500/10")}>
                   <span className="tabular w-12 text-slate-400">#{e.start_number ?? "—"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{e.entry_name}</div>
@@ -220,6 +263,15 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
           {filtered.length > 400 && <p className="p-2 text-xs text-slate-500">Se afișează primele 400 — folosește căutarea.</p>}
         </div>
       </Card>
+    </div>
+  );
+}
+
+function Stat({ label, value, big, danger }: { label: string; value: string; big?: boolean; danger?: boolean }) {
+  return (
+    <div className={cx("rounded-xl border bg-black/25 px-3 py-2", danger ? "border-rose-400/50 bg-rose-500/10" : "border-white/[0.08]")}>
+      <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{label}</div>
+      <div className={cx("tabular font-bold", big ? "glow-text text-2xl text-white" : "text-xl", danger && "text-rose-300")}>{value}</div>
     </div>
   );
 }
@@ -282,7 +334,7 @@ function ResultsTab({ bundle, computed, run }: { bundle: CompetitionBundle; comp
             {bundle.awards.map((a) => {
               const r = computeAward(a, bundle.entries, computed.results, computed.cascade, bundle.tieBreaks);
               return (
-                <div key={a.id} className="rounded-lg border border-slate-800 p-3">
+                <div key={a.id} className="rounded-lg border border-white/[0.07] p-3">
                   <div className="flex items-center gap-2">
                     <div className="flex-1 font-semibold">{a.name} {a.prize_label && <span className="text-xs text-slate-400">· {a.prize_label}</span>}</div>
                     <Button size="sm" variant={a.is_published ? "success" : "secondary"} onClick={() => run("publishAward", { awardId: a.id, published: !a.is_published })}>
@@ -311,13 +363,13 @@ function ResultsTab({ bundle, computed, run }: { bundle: CompetitionBundle; comp
             key={k}
             title={<span>{categoryLabel(k)} <span className="text-xs font-normal text-slate-400">({list.length}/{total} notați)</span></span>}
             actions={
-              <div className="flex gap-1">
-                {(["live_only", "desk_ready", "published"] as Visibility[]).map((v) => (
-                  <Button key={v} size="sm" variant={vis === v ? (v === "published" ? "success" : "primary") : "secondary"} onClick={() => run("setVisibility", { age_group, level, format, visibility: v })}>
-                    {VISIBILITY_LABEL[v]}
-                  </Button>
-                ))}
-              </div>
+              <Segmented
+                size="sm"
+                value={vis}
+                onChange={(v) => run("setVisibility", { age_group, level, format, visibility: v })}
+                tone={(v) => (v === "published" ? "bg-emerald-600" : v === "desk_ready" ? "bg-amber-600" : undefined)}
+                options={(["live_only", "desk_ready", "published"] as Visibility[]).map((v) => ({ value: v, label: VISIBILITY_LABEL[v] }))}
+              />
             }
           >
             <table className="w-full text-sm">
@@ -325,7 +377,7 @@ function ResultsTab({ bundle, computed, run }: { bundle: CompetitionBundle; comp
                 {list.slice(0, 50).map((e) => {
                   const row = computed.rows.find((r) => r.id === e.id);
                   return (
-                    <tr key={e.id} className="border-t border-slate-800">
+                    <tr key={e.id} className="border-t border-white/[0.07]">
                       <td className="w-10 py-1 font-bold">{computed.places.get(e.id)}</td>
                       <td>#{e.start_number ?? "—"} {e.entry_name}</td>
                       <td className="tabular text-right">{fmtScore(row?.final_score ?? null, 3)}</td>
@@ -360,14 +412,14 @@ function TiesTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; c
         <p className="mb-2 text-xs text-slate-400">Cascada de criterii aplicată automat: {cascadeNames.length ? cascadeNames.join(" → ") : "neconfigurată (setează în Administrare)"}. Rămân aici doar egalitățile perfecte.</p>
         {computed.podiumTies.length === 0 && awardTies.length === 0 && <p className="text-sm text-slate-500">Nicio egalitate pe podium sau la premii.</p>}
         {computed.podiumTies.map((t) => (
-          <div key={t.categoryKey + t.place} className="mb-2 rounded-lg border border-slate-800 p-2 text-sm">
+          <div key={t.categoryKey + t.place} className="mb-2 rounded-lg border border-white/[0.07] p-2 text-sm">
             <div className="font-semibold">{categoryLabel(t.categoryKey)} — locul {t.place}</div>
             <ul className="text-slate-300">{t.entryIds.map((id) => <li key={id}>{name(id)}</li>)}</ul>
             <Button size="sm" className="mt-1" disabled={hasOpen(t.categoryKey)} onClick={() => run("openTieBreak", { categoryKey: t.categoryKey, candidateEntryIds: t.entryIds })}><Vote className="size-4" /> Vot pe tablete</Button>
           </div>
         ))}
         {awardTies.map(({ a, r }) => (
-          <div key={a.id} className="mb-2 rounded-lg border border-slate-800 p-2 text-sm">
+          <div key={a.id} className="mb-2 rounded-lg border border-white/[0.07] p-2 text-sm">
             <div className="font-semibold">Premiu: {a.name}</div>
             <ul className="text-slate-300">{r.tie!.map((id) => <li key={id}>{name(id)}</li>)}</ul>
             <Button size="sm" className="mt-1" disabled={hasOpen(`award:${a.id}`)} onClick={() => run("openTieBreak", { categoryKey: `award:${a.id}`, specialAwardId: a.id, candidateEntryIds: r.tie })}><Vote className="size-4" /> Vot pe tablete</Button>
@@ -379,7 +431,7 @@ function TiesTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; c
         {open.map((t) => {
           const votes = Object.values(t.votes ?? {});
           return (
-            <div key={t.id} className="mb-2 rounded-lg border border-slate-800 p-2 text-sm">
+            <div key={t.id} className="mb-2 rounded-lg border border-white/[0.07] p-2 text-sm">
               <div className="font-semibold">{t.special_award_id ? `Premiu: ${bundle.awards.find((a) => a.id === t.special_award_id)?.name}` : categoryLabel(t.category_key)}</div>
               <div className="text-xs text-slate-400">Voturi: {votes.length}/{approved}</div>
               <ul className="my-1">
@@ -402,7 +454,7 @@ function TiesTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; c
           <>
             <h3 className="mt-3 text-sm font-semibold text-slate-300">Rezolvate</h3>
             {resolved.map((t) => (
-              <div key={t.id} className="flex items-center gap-2 border-t border-slate-800 py-1 text-sm">
+              <div key={t.id} className="flex items-center gap-2 border-t border-white/[0.07] py-1 text-sm">
                 <span className="flex-1">{t.special_award_id ? bundle.awards.find((a) => a.id === t.special_award_id)?.name : categoryLabel(t.category_key)}: <b>{t.winner_entry_id ? name(t.winner_entry_id) : "—"}</b></span>
                 <Button size="sm" variant="ghost" onClick={() => confirm("Anulezi această departajare?") && run("deleteTieBreak", { tieBreakId: t.id })}>Anulează</Button>
               </div>
@@ -422,7 +474,7 @@ function AlertsTab({ bundle, run }: { bundle: CompetitionBundle; run: Run }) {
       {bundle.alerts.length === 0 ? <p className="text-sm text-slate-500">Nicio alertă activă.</p> : (
         <ul>
           {bundle.alerts.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 border-t border-slate-800 py-2 text-sm">
+            <li key={a.id} className="flex items-center gap-3 border-t border-white/[0.07] py-2 text-sm">
               <AlertTriangle className="size-5 text-amber-400" />
               <div className="flex-1">
                 <div><b>Loc {seatNo.get(a.seat_id ?? "") ?? "?"}</b> — intrare greșită{a.entry_id ? ` (afișat: ${byId.get(a.entry_id)?.entry_name ?? "?"})` : ""}</div>
