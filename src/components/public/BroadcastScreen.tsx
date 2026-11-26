@@ -1,6 +1,7 @@
 "use client";
 
-import { Maximize, Trophy } from "lucide-react";
+import { ArrowLeft, Maximize, Trophy } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
 import { categoryKey, categoryLabel } from "@/lib/scoring";
@@ -9,6 +10,7 @@ import { later } from "@/lib/client/live";
 import { usePublicEvent } from "./usePublicEvent";
 
 export function BroadcastScreen({ slug }: { slug: string }) {
+  const router = useRouter();
   const { data, error, visOf } = usePublicEvent(slug, 10000);
   const [slide, setSlide] = useState(0);
   const [now, setNow] = useState<Date | null>(null);
@@ -40,6 +42,12 @@ export function BroadcastScreen({ slug }: { slug: string }) {
   const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, 5);
   const panel = panels.length ? panels[slide % panels.length] : null;
 
+  const goBack = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) router.back();
+    else router.push(`/e/${slug}`);
+  };
+
   const medal = (p: string) =>
     p === "1"
       ? "bg-gradient-to-br from-amber-200 to-amber-500 text-black shadow-[0_0_40px_-6px_rgb(251_191_36)]"
@@ -50,10 +58,13 @@ export function BroadcastScreen({ slug }: { slug: string }) {
           : "bg-white/[0.08] text-white";
 
   return (
-    <div className="no-overscroll relative flex min-h-dvh flex-col overflow-hidden bg-[#03040a] p-6 text-white xl:p-10" style={{ ["--accent" as string]: c.accent_color }}>
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#03040a] p-6 text-white xl:p-10" style={{ ["--accent" as string]: c.accent_color }}>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_15%_0%,color-mix(in_srgb,var(--accent)_35%,transparent),transparent_70%),radial-gradient(50%_40%_at_100%_100%,rgb(34_211_238/0.12),transparent_70%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,transparent,var(--accent),#22d3ee,var(--accent),transparent)] shadow-[0_0_30px_var(--accent)]" />
       <header className="relative flex items-center gap-5">
+        <button onClick={goBack} className="flex items-center gap-2 rounded-xl px-3 py-3 text-lg text-slate-400 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white" aria-label="Înapoi">
+          <ArrowLeft className="size-7" /> <span className="hidden xl:inline">Înapoi</span>
+        </button>
         {c.logo_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={c.logo_url} alt="" className="size-20 rounded-2xl bg-white object-contain p-1.5 shadow-[0_0_40px_-8px_var(--accent)]" />
