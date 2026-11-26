@@ -138,6 +138,26 @@ function normalize(raw: Record<string, unknown>): RulebookExtraction {
   };
 }
 
+function aiError(e: unknown): { status: number; message: string } {
+  const err = e as { status?: number; message?: string };
+  let message = String(err?.message ?? e);
+  try {
+    const j = JSON.parse(message.slice(message.indexOf("{")));
+    message = j?.error?.message ?? message;
+  } catch {}
+  return { status: Number(err?.status) || 0, message: message.replace(/key=[^&\s]+/gi, "key=***").slice(0, 300) };
+}
+
+function friendlyAiError(status: number, message: string) {
+  if (/api key|API_KEY_INVALID|permission|unauthori[sz]ed/i.test(message) || status === 401 || status === 403)
+    return "Cheia GEMINI_API_KEY nu este validă sau nu are acces la Gemini API. Verifică cheia în Google AI Studio și în Vercel.";
+  if (status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(message))
+    return "Limita de utilizare Gemini a fost atinsă (cotă). Verifică planul în Google AI Studio sau încearcă mai târziu.";
+  if (status === 404) return `Modelul ${MODEL} nu este disponibil pentru această cheie.`;
+  if (/location|region|not supported/i.test(message)) return "Gemini API nu este disponibil în regiunea serverului.";
+  return `Serviciul AI nu a putut analiza documentul (${status || "rețea"}): ${message}`;
+}
+
 export async function POST(req: Request) {
   return handle(async () => {
     await requireStaff(req);
@@ -178,17 +198,26 @@ export async function POST(req: Request) {
     }
 
     const ai = new GoogleGenAI({ apiKey });
+    const ask = (strict: boolean) =>
+      ai.models.generateContent({
+        model: MODEL,
+        contents: [{ role: "user", parts: strict ? parts : [...parts, { text: `Răspunde DOAR cu JSON valid conform acestei scheme:\n${JSON.stringify(SCHEMA)}` }] }],
+        config: { responseMimeType: "application/json", temperature: 0.1, ...(strict ? { responseSchema: SCHEMA } : {}) },
+      });
     let text: string | undefined;
     try {
-      const res = await ai.models.generateContent({
-        model: MODEL,
-        contents: [{ role: "user", parts }],
-        config: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.1 },
-      });
-      text = res.text;
+      text = (await ask(true)).text;
     } catch (e) {
-      console.error("gemini", e);
-      throw new HttpError(502, "Serviciul AI nu a putut analiza documentul. Încearcă din nou.");
+      const { status, message } = aiError(e);
+      console.error("gemini strict", status, message);
+      if (status !== 400 || /api key/i.test(message)) throw new HttpError(502, friendlyAiError(status, message));
+      try {
+        text = (await ask(false)).text;
+      } catch (e2) {
+        const r = aiError(e2);
+        console.error("gemini fallback", r.status, r.message);
+        throw new HttpError(502, friendlyAiError(r.status, r.message));
+      }
     }
     let raw: Record<string, unknown>;
     try {
