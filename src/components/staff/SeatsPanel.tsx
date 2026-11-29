@@ -19,7 +19,7 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
   return (
     <Card title="Locuri juriu" actions={<span className="text-sm text-slate-400">Cod juriu: <b className="font-mono text-slate-100">{code}</b></span>}>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[560px] text-sm">
           <thead className="text-left text-xs text-slate-400">
             <tr>
               <th className="py-1">Loc</th>

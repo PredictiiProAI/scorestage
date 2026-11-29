@@ -250,11 +250,16 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
 function EntryCard({ entry, onWrong }: { entry: Entry; onWrong: () => void }) {
   return (
     <div key={entry.id} className="glass stage-card enter p-4 sm:p-5">
-      <div className="mb-3"><LiveBadge label="Pe scenă" /></div>
+      <div className="mb-3 flex items-center gap-2">
+        <LiveBadge label="Pe scenă" />
+        <div className="ml-auto"><Button variant="ghost" size="sm" onClick={onWrong} className="-my-1 text-amber-400">
+          <AlertTriangle className="size-4" /> Intrare greșită
+        </Button></div>
+      </div>
       <div className="flex items-start gap-3">
-        <div className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2.5 text-3xl font-black text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_40px_-8px_var(--accent)]">#{entry.start_number ?? "—"}</div>
+        <div className="tabular shrink-0 rounded-2xl bg-[var(--accent)] px-3 py-2 text-2xl sm:px-4 sm:py-2.5 sm:text-3xl font-black text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_40px_-8px_var(--accent)]">#{entry.start_number ?? "—"}</div>
         <div className="min-w-0 flex-1">
-          <div className="text-2xl font-bold leading-tight tracking-tight text-white">{entry.entry_name}</div>
+          <div className="break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl">{entry.entry_name}</div>
           {entry.participants.length > 0 && <div className="text-sm text-slate-300">{entry.participants.join(", ")}</div>}
           <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-400">
             {entry.club_name && <span>{entry.club_name}</span>}
@@ -262,9 +267,6 @@ function EntryCard({ entry, onWrong }: { entry: Entry; onWrong: () => void }) {
             <Badge>{ENTRY_STATUS_LABEL[entry.status]}</Badge>
           </div>
         </div>
-        <Button variant="ghost" size="sm" onClick={onWrong} className="text-amber-400">
-          <AlertTriangle className="size-4" /> Intrare greșită
-        </Button>
       </div>
     </div>
   );

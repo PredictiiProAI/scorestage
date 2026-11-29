@@ -27,6 +27,16 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  body { overflow-x: clip; }
+}
+
+/* Let grid items shrink so long text truncates instead of widening the page on phones. */
+:where(.grid) > * {
+  min-width: 0;
 }
 
 /* Ambient stage lighting */
@@ -187,7 +197,7 @@ body:has(.no-overscroll) {
     position: absolute;
     left: 50%;
     top: -40%;
-    width: 140%;
+    width: min(140%, 100vw);
     height: 120%;
     transform: translateX(-50%);
     background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent);

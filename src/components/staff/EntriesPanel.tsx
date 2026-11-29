@@ -143,7 +143,7 @@ export function EntriesPanel({ bundle, run, busy }: { bundle: CompetitionBundle;
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead className="text-left text-xs text-slate-400">
             <tr>
               <th className="w-8"><input type="checkbox" checked={pageRows.length > 0 && pageRows.every((e) => selected.has(e.id))} onChange={(ev) => setSelected((s) => { const n = new Set(s); pageRows.forEach((e) => (ev.target.checked ? n.add(e.id) : n.delete(e.id))); return n; })} /></th>
