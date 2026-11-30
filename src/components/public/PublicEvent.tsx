@@ -1,7 +1,8 @@
 "use client";
 
-import { Award, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Wifi } from "lucide-react";
+import { ArrowLeft, Award, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Wifi } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
@@ -36,6 +37,7 @@ export function PublicEvent({ slug }: { slug: string }) {
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_120%_at_20%_0%,color-mix(in_srgb,var(--accent)_40%,transparent),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
         <div className="enter mx-auto flex max-w-5xl items-center gap-4">
+          <BackButton />
           {c.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={c.logo_url} alt="" className="size-16 rounded-2xl bg-white/90 object-contain p-1 shadow-[0_0_30px_-6px_var(--accent)]" />
@@ -208,5 +210,24 @@ function Awards({ data }: { data: PublicData }) {
         </Card>
       ))}
     </div>
+  );
+}
+
+function BackButton() {
+  const router = useRouter();
+  const goBack = () => {
+    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) router.back();
+    else router.push("/");
+  };
+  return (
+    <button
+      type="button"
+      onClick={goBack}
+      aria-label="Înapoi"
+      title="Înapoi"
+      className="flex shrink-0 items-center gap-2 self-start rounded-xl border border-white/10 bg-white/[0.05] p-2 text-sm text-slate-300 transition hover:border-white/20 hover:bg-white/[0.1] hover:text-white active:scale-95 sm:self-center sm:px-3"
+    >
+      <ArrowLeft className="size-5" /> <span className="hidden sm:inline">Înapoi</span>
+    </button>
   );
 }
