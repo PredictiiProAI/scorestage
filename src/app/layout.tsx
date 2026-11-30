@@ -25,12 +25,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const THEME = `try{if(localStorage.getItem("ss_theme")==="light"){document.documentElement.dataset.theme="light";var m=document.querySelector('meta[name="theme-color"]');m&&m.setAttribute("content","#f4f5fb")}}catch(e){}`;
+
 const SW = `if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ro" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="ro" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <script dangerouslySetInnerHTML={{ __html: THEME }} />
         {children}
         <Toaster />
         <Dialogs />

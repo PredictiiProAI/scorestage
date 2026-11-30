@@ -193,7 +193,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
       )}
 
       {entry && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#06070d]/75 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/75 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
           <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
           <div className="mx-auto flex max-w-5xl items-center gap-3">
             <div className="flex-1">

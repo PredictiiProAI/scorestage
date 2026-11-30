@@ -58,7 +58,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
           : "bg-white/[0.08] text-white";
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#03040a] p-3 text-white sm:p-6 xl:p-10" style={{ ["--accent" as string]: c.accent_color }}>
+    <div className="theme-dark relative flex min-h-dvh flex-col overflow-hidden bg-[#03040a] p-3 text-white sm:p-6 xl:p-10" style={{ ["--accent" as string]: c.accent_color }}>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_15%_0%,color-mix(in_srgb,var(--accent)_35%,transparent),transparent_70%),radial-gradient(50%_40%_at_100%_100%,rgb(34_211_238/0.12),transparent_70%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,transparent,var(--accent),#22d3ee,var(--accent),transparent)] shadow-[0_0_30px_var(--accent)]" />
       <header className="relative flex flex-wrap items-center gap-3 sm:gap-5 lg:flex-nowrap">

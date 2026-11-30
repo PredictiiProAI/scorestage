@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
@@ -132,7 +132,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm [animation:enter_.2s_ease_both]" role="dialog" aria-modal="true">
-      <div className={cx("glass enter max-h-[92vh] w-full overflow-y-auto border-white/15 bg-[#0c0e19]/90 p-5 shadow-[0_40px_120px_-30px_var(--accent)]", wide ? "max-w-4xl" : "max-w-lg")}>
+      <div className={cx("glass enter max-h-[92vh] w-full overflow-y-auto border-white/15 bg-panel/90 p-5 shadow-[0_40px_120px_-30px_var(--accent)]", wide ? "max-w-4xl" : "max-w-lg")}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
           {onClose && (
@@ -206,7 +206,7 @@ export function Logo({ className }: { className?: string }) {
 
 export function TopBar({ crumb, children }: { crumb?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#06070d]/70 backdrop-blur-xl supports-[backdrop-filter]:bg-[#06070d]/55">
+    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-ink/70 backdrop-blur-xl supports-[backdrop-filter]:bg-ink/55">
       <div className="mx-auto flex min-h-14 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
         <Logo />
         {crumb && (
@@ -215,10 +215,52 @@ export function TopBar({ crumb, children }: { crumb?: ReactNode; children?: Reac
             <span className="text-sm font-medium text-slate-300">{crumb}</span>
           </>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {children}
+          <ThemeToggle />
+        </div>
       </div>
       <div className="h-px w-full bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--accent)_70%,transparent),transparent)] opacity-60" />
     </header>
+  );
+}
+
+/* Theme */
+type Theme = "dark" | "light";
+const themeListeners = new Set<() => void>();
+const readTheme = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
+function setTheme(t: Theme) {
+  document.documentElement.dataset.theme = t;
+  try {
+    localStorage.setItem("ss_theme", t);
+  } catch {}
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f4f5fb" : "#06070d");
+  themeListeners.forEach((l) => l());
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
+  const theme = useSyncExternalStore(
+    (l) => {
+      themeListeners.add(l);
+      return () => themeListeners.delete(l);
+    },
+    readTheme,
+    () => "dark" as Theme,
+  );
+  const light = theme === "light";
+  const label = light ? "Temă întunecată" : "Temă deschisă";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(light ? "dark" : "light")}
+      aria-label={label}
+      title={label}
+      className={cx("grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] transition hover:border-white/20 hover:bg-white/[0.1] active:scale-95", className)}
+    >
+      <Sun className={cx("size-[18px] text-amber-300 [grid-area:1/1] transition-all duration-300", light ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100")} />
+      <Moon className={cx("size-[18px] text-violet-400 [grid-area:1/1] transition-all duration-300", light ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0")} />
+    </button>
   );
 }
 
@@ -265,7 +307,7 @@ export function Toaster() {
       {list.map((t) => {
         const s = style[t.kind];
         return (
-          <div key={t.id} className="toast-in pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-white/10 bg-[#0d0f1a]/90 p-3 pl-4 text-sm text-slate-100 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] backdrop-blur-xl">
+          <div key={t.id} className="toast-in pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-white/10 bg-panel/90 p-3 pl-4 text-sm text-slate-100 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] backdrop-blur-xl">
             <span className={cx("absolute inset-y-0 left-0 w-1", s.bar)} />
             <s.Icon className={cx("mt-0.5 size-4 shrink-0", s.cls)} />
             <span className="flex-1">{t.text}</span>
@@ -337,7 +379,7 @@ function DialogView({ d }: { d: DialogItem }) {
       onMouseDown={(e) => e.target === e.currentTarget && close(null)}
       onKeyDown={(e) => e.key === "Escape" && close(null)}
     >
-      <div className="glass enter w-full max-w-md border-white/15 bg-[#0c0e19]/95 p-6 shadow-[0_40px_120px_-30px_var(--accent)]">
+      <div className="glass enter w-full max-w-md border-white/15 bg-panel/95 p-6 shadow-[0_40px_120px_-30px_var(--accent)]">
         <div className="flex gap-4">
           <span className={cx("flex size-11 shrink-0 items-center justify-center rounded-2xl ring-1", ring)}>
             <Icon className="size-5" />

@@ -4,7 +4,7 @@ import { KeyRound, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { staffApi, staffCode } from "@/lib/client/api";
-import { Button, Field, Input, Notice, Spinner } from "./ui";
+import { Button, Field, Input, Notice, Spinner, ThemeToggle } from "./ui";
 
 export interface StaffInfo {
   role: "super" | "organizer";
@@ -51,6 +51,7 @@ export function StaffGate({ title, children }: { title: string; children: (staff
 
   return (
     <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 py-10">
+      <ThemeToggle className="fixed right-3 top-3 z-50" />
       <div className="spotlight relative isolate">
         <div className="glass enter p-6 sm:p-7">
           <div className="mb-6 flex flex-col items-center gap-3 text-center">

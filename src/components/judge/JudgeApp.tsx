@@ -8,7 +8,7 @@ import { ApiError, judgeApi, judgeSession, type JudgeSession } from "@/lib/clien
 import { later, useLiveRefresh, useOnline } from "@/lib/client/live";
 import type { Competition, Criterion, Entry, JudgeSeat } from "@/lib/types";
 import { SignaturePad } from "../SignaturePad";
-import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner, confirmDialog } from "../ui";
+import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner, ThemeToggle, confirmDialog } from "../ui";
 import { ScoringScreen } from "./ScoringScreen";
 
 export interface MyScore {
@@ -95,7 +95,7 @@ export function JudgeApp() {
   if (!state) return <Spinner label={error || "Se încarcă datele juriului…"} />;
 
   const header = (
-    <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/[0.07] bg-[#06070d]/70 px-3 py-2 backdrop-blur-xl sm:px-5">
+    <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/[0.07] bg-ink/70 px-3 py-2 backdrop-blur-xl sm:px-5">
       <span className="size-2.5 shrink-0 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{state.competition.name}</div>
@@ -108,6 +108,7 @@ export function JudgeApp() {
         {online ? (realtime ? <LiveDot /> : <Wifi className="size-3.5" />) : <WifiOff className="size-3.5" />}
         {online ? (realtime ? "Live" : "Conectat") : "Offline"}
       </span>
+      <ThemeToggle />
       <Button variant="ghost" size="sm" onClick={logout} aria-label="Ieșire">
         <LogOut className="size-4" />
       </Button>
@@ -204,6 +205,7 @@ function JoinScreen({
 
   return (
     <main className="no-overscroll mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 py-10">
+      <ThemeToggle className="fixed right-3 top-3 z-50" />
       <div className="spotlight relative isolate">
       <div className="glass enter p-6 sm:p-7">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
