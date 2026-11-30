@@ -143,28 +143,46 @@ export function EntriesPanel({ bundle, run, busy }: { bundle: CompetitionBundle;
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead className="text-left text-xs text-slate-400">
-            <tr>
-              <th className="w-8"><input type="checkbox" checked={pageRows.length > 0 && pageRows.every((e) => selected.has(e.id))} onChange={(ev) => setSelected((s) => { const n = new Set(s); pageRows.forEach((e) => (ev.target.checked ? n.add(e.id) : n.delete(e.id))); return n; })} /></th>
-              <th>Ord.</th><th>Nr.</th><th>Nume / participanți</th><th>Club</th><th>Categorie</th><th>Status</th><th className="text-right">Notă</th><th></th>
+        <table className="w-full min-w-[880px] text-sm [&_td]:px-2 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-2 [&_th]:py-2 [&_th]:font-medium">
+          <thead className="whitespace-nowrap text-left text-[11px] uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-white/[0.08]">
+              <th className="w-8"><input type="checkbox" aria-label="Selectează tot" checked={pageRows.length > 0 && pageRows.every((e) => selected.has(e.id))} onChange={(ev) => setSelected((s) => { const n = new Set(s); pageRows.forEach((e) => (ev.target.checked ? n.add(e.id) : n.delete(e.id))); return n; })} /></th>
+              <th className="w-10 text-right">Ord.</th>
+              <th className="w-16">Nr.</th>
+              <th>Nume / participanți</th>
+              <th className="w-40">Club</th>
+              <th className="w-44">Categorie</th>
+              <th className="w-28">Status</th>
+              <th className="w-16 text-right">Notă</th>
+              <th className="w-28"><span className="sr-only">Acțiuni</span></th>
             </tr>
           </thead>
           <tbody>
             {pageRows.map((e) => (
-              <tr key={e.id} className={cx("border-t border-white/[0.07]", selected.has(e.id) && "bg-white/[0.05]")}>
-                <td><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggle(e.id)} /></td>
-                <td className="tabular text-slate-400">{e.run_order}</td>
-                <td className="tabular font-semibold">{e.start_number ?? "—"}</td>
-                <td className="py-1.5"><div>{e.entry_name}</div>{e.participants.length > 1 && <div className="text-xs text-slate-500">{e.participants.join(", ")}</div>}</td>
-                <td className="text-slate-300">{e.club_name}</td>
-                <td className="text-xs text-slate-400">{categoryLabel(categoryKey(e))}</td>
-                <td><Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge></td>
-                <td className="tabular text-right">{fmtScore(computed.results.get(e.id)?.final ?? null, 2)}</td>
-                <td className="flex justify-end gap-0.5 py-1">
-                  <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => moveEntry(e, -1)}><ArrowUp className="size-4" /></Button>
-                  <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => moveEntry(e, 1)}><ArrowDown className="size-4" /></Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEdit(e)}><Pencil className="size-4" /></Button>
+              <tr key={e.id} className={cx("border-t border-white/[0.06] transition-colors hover:bg-white/[0.03]", selected.has(e.id) && "bg-white/[0.05]")}>
+                <td><input type="checkbox" aria-label={`Selectează ${e.entry_name}`} checked={selected.has(e.id)} onChange={() => toggle(e.id)} /></td>
+                <td className="tabular text-right text-xs text-slate-500">{e.run_order}</td>
+                <td>
+                  <span className="tabular inline-flex min-w-12 justify-center rounded-lg bg-white/[0.06] px-2 py-1 text-sm font-bold text-white ring-1 ring-white/10">
+                    {e.start_number != null ? `#${e.start_number}` : "—"}
+                  </span>
+                </td>
+                <td className="max-w-0">
+                  <div className="truncate font-medium text-white" title={e.entry_name}>{e.entry_name}</div>
+                  {e.participants.length > 1 && (
+                    <div className="truncate text-xs text-slate-500" title={e.participants.join(", ")}>{e.participants.join(", ")}</div>
+                  )}
+                </td>
+                <td className="max-w-0"><div className="truncate text-slate-300" title={e.club_name ?? ""}>{e.club_name}</div></td>
+                <td className="text-xs leading-snug text-slate-400">{categoryLabel(categoryKey(e))}</td>
+                <td className="whitespace-nowrap"><Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge></td>
+                <td className="tabular whitespace-nowrap text-right font-semibold text-white">{fmtScore(computed.results.get(e.id)?.final ?? null, 2)}</td>
+                <td>
+                  <div className="flex items-center justify-end gap-0.5">
+                    <Button size="sm" variant="ghost" className="size-8 px-0!" aria-label="Mută mai sus" title="Mută mai sus" disabled={!!busy} onClick={() => moveEntry(e, -1)}><ArrowUp className="size-4" /></Button>
+                    <Button size="sm" variant="ghost" className="size-8 px-0!" aria-label="Mută mai jos" title="Mută mai jos" disabled={!!busy} onClick={() => moveEntry(e, 1)}><ArrowDown className="size-4" /></Button>
+                    <Button size="sm" variant="ghost" className="size-8 px-0!" aria-label="Editează" title="Editează" onClick={() => setEdit(e)}><Pencil className="size-4" /></Button>
+                  </div>
                 </td>
               </tr>
             ))}
