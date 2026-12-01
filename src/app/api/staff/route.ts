@@ -336,6 +336,16 @@ async function act(staff: Staff, b: Body) {
       return { ok: true };
     }
 
+    case "removeJudge": {
+      const id = cid();
+      const seatId = str(b.seatId);
+      must(await db().from("judge_seats").delete().eq("id", seatId).eq("competition_id", id), "ștergere jurat");
+      const comp = await loadCompetition(id);
+      await ensureSeats(id, comp.num_judges);
+      await recompute(id);
+      return { ok: true };
+    }
+
     // ---------------- Masa tehnică ----------------
     case "setCompetitionStatus": {
       const id = cid();

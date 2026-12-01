@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, KeyRound, QrCode, RotateCcw, X } from "lucide-react";
+import { Check, KeyRound, QrCode, RotateCcw, Trash2, X } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { SEAT_STATUS_LABEL } from "@/lib/labels";
@@ -56,6 +56,11 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
                   <Button size="sm" variant="ghost" title="Resetează locul (dezleagă dispozitivul)" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat, iar juratul va trebui să intre din nou.", { title: `Resetezi locul ${s.seat_number}?`, confirmLabel: "Resetează", danger: true })) && run("resetSeat", { seatId: s.id }, `rs-${s.id}`)}>
                     <RotateCcw className="size-4" />
                   </Button>
+                  {(s.judge_name || s.device_token) && (
+                    <Button size="sm" variant="ghost" title="Șterge juratul și notele lui" loading={busy === `rm-${s.id}`} onClick={async () => (await confirmDialog(`${s.judge_name ?? "Juratul"} va fi scos de pe locul ${s.seat_number}, iar toate notele date de el în această competiție vor fi șterse definitiv. Locul rămâne liber, cu PIN nou.`, { title: "Ștergi juratul?", confirmLabel: "Șterge", danger: true })) && run("removeJudge", { seatId: s.id }, `rm-${s.id}`)}>
+                      <Trash2 className="size-4 text-rose-400" />
+                    </Button>
+                  )}
                   {showPins && (
                     <Button size="sm" variant="ghost" title="PIN nou" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat; juratul intră cu noul PIN.", { title: "Generezi un PIN nou?", confirmLabel: "PIN nou" })) && run("regeneratePin", { seatId: s.id }, `pin-${s.id}`)}>
                       <KeyRound className="size-4" />
