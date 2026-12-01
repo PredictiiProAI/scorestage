@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, Ruler, Trash2, Users } from "lucide-react";
+import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { staffApi } from "@/lib/client/api";
@@ -144,6 +144,9 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" loading={busy === "loadSample"} onClick={async () => (await confirmDialog("Criteriile, pragurile, premiile și participanții vor fi înlocuite cu un set demonstrativ (36 participanți).", { title: "Încarci date demo?", confirmLabel: "Încarcă demo" })) && run("loadSample")}>
                 <FlaskConical className="size-4" /> Încarcă date demo în această competiție
+              </Button>
+              <Button variant="danger" loading={busy === "resetScores"} onClick={async () => (await confirmDialog("Toate notele, departajările și alertele se șterg, participanții revin „În așteptare”, iar rezultatele și premiile se depublică. Participanții, jurații și regulile rămân.", { title: "Resetezi notările?", confirmLabel: "Resetează notările", danger: true })) && run("resetScores")}>
+                <RotateCcw className="size-4" /> Resetează notările
               </Button>
               <Button variant="danger" onClick={async () => (await confirmDialog("Toți participanții, notele și departajările vor fi șterse. Regulile rămân.", { title: "Golești competiția?", confirmLabel: "Golește", danger: true })) && run("clearData")}>
                 <Trash2 className="size-4" /> Golește participanții și notele

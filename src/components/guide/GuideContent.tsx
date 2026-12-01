@@ -191,7 +191,7 @@ export function AdminGuide() {
         <p>Încarci regulamentul (PDF, Word, text); AI-ul propune criterii, praguri și premii. Nimic nu se salvează până nu verifici și apeși <b>Aplică în competiție</b>.</p>
       </Topic>
       <Topic title="Zonă periculoasă">
-        <p><b>Încarcă date demo</b>, <b>Golește participanții și notele</b> (regulile rămân) sau <b>Șterge competiția</b> definitiv.</p>
+        <p><b>Încarcă date demo</b>, <b>Resetează notările</b> (participanții, jurații și regulile rămân; ideal după un demo), <b>Golește participanții și notele</b> (regulile rămân) sau <b>Șterge competiția</b> definitiv.</p>
       </Topic>
     </Section>
   );

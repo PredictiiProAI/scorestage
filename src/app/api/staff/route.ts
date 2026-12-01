@@ -201,6 +201,20 @@ async function act(staff: Staff, b: Body) {
       return { ok: true };
     }
 
+    case "resetScores": {
+      const id = cid();
+      must(await db().from("competitions").update({ active_entry_id: null }).eq("id", id), "resetare");
+      for (const t of ["tie_breaks", "desk_alerts", "scores", "category_visibility"]) {
+        must(await db().from(t).delete().eq("competition_id", id), `ștergere ${t}`);
+      }
+      must(
+        await db().from("entries").update({ status: "pending", is_locked: false, final_score: null, computed_place: null, placement_label: null }).eq("competition_id", id),
+        "resetare participanți",
+      );
+      must(await db().from("special_awards").update({ is_published: false }).eq("competition_id", id), "resetare premii");
+      return { ok: true };
+    }
+
     case "saveCriteria": {
       const id = cid();
       const rows = ((b.criteria ?? []) as Record<string, unknown>[]).map((c, i) => {
