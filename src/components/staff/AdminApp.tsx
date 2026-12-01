@@ -52,7 +52,7 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
     <div className="flex flex-1 flex-col">
       <TopBar crumb="Administrare">
         <Badge className={isSuper ? "bg-violet-500/15 text-violet-200 ring-violet-400/30" : "bg-cyan-500/15 text-cyan-200 ring-cyan-400/30"}>{isSuper ? "Super admin" : "Organizator"}</Badge>
-        <Link href="/desk"><Button size="sm" variant="secondary"><MonitorPlay className="size-4" /> Masa tehnică</Button></Link>
+        <Link href="/desk" aria-label="Masa tehnică" title="Masa tehnică"><Button size="sm" variant="secondary"><MonitorPlay className="size-4" /> <span className="hidden sm:inline">Masa tehnică</span></Button></Link>
         <AssistantButton mode="staff" competitionId={cid} />
         <GuideButton parts={["admin", "masa", "juriu", "departajare"]} />
         <LogoutButton onClick={logout} />

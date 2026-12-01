@@ -83,7 +83,7 @@ export function StaffGate({ title, children }: { title: string; children: (staff
 
 export function LogoutButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" onClick={onClick}>
+    <Button variant="ghost" size="sm" onClick={onClick} title="Ieșire" aria-label="Ieșire">
       <LogOut className="size-4" /> Ieșire
     </Button>
   );

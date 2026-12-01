@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 
 const THEME = `try{if(localStorage.getItem("ss_theme")==="light"){document.documentElement.dataset.theme="light";var m=document.querySelector('meta[name="theme-color"]');m&&m.setAttribute("content","#f4f5fb")}}catch(e){}`;
 
-const SW = `if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}`;
+const SW = `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ssInstall=e;window.dispatchEvent(new Event('ss-install'))});window.addEventListener('appinstalled',function(){window.__ssInstall=null});if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

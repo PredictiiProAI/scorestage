@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Info, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
@@ -248,11 +248,55 @@ export function TopBar({ crumb, children }: { crumb?: ReactNode; children?: Reac
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {children}
+          <InstallButton />
           <ThemeToggle />
         </div>
       </div>
       <div className="h-px w-full bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--accent)_70%,transparent),transparent)] opacity-60" />
     </header>
+  );
+}
+
+/* Instalare PWA: evenimentul `beforeinstallprompt` e reținut de scriptul din layout. */
+type InstallPrompt = Event & { prompt: () => Promise<void> };
+declare global {
+  interface Window {
+    __ssInstall?: InstallPrompt | null;
+  }
+}
+
+const installState = (): "none" | "prompt" | "ios" => {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  if (nav.standalone || matchMedia("(display-mode: standalone)").matches) return "none";
+  if (window.__ssInstall) return "prompt";
+  return /iphone|ipad|ipod/i.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1) ? "ios" : "none";
+};
+
+export function InstallButton() {
+  const state = useSyncExternalStore(
+    (l) => {
+      window.addEventListener("ss-install", l);
+      window.addEventListener("appinstalled", l);
+      return () => {
+        window.removeEventListener("ss-install", l);
+        window.removeEventListener("appinstalled", l);
+      };
+    },
+    installState,
+    () => "none" as const,
+  );
+  if (state === "none") return null;
+  const install = async () => {
+    if (state === "ios") return toast.info("Apasă Partajează (pătratul cu săgeată), apoi „Adaugă pe ecranul principal”.");
+    const e = window.__ssInstall;
+    window.__ssInstall = null;
+    await e?.prompt();
+    window.dispatchEvent(new Event("ss-install"));
+  };
+  return (
+    <Button variant="ghost" size="sm" onClick={install} title="Instalează aplicația pe ecranul principal" aria-label="Instalează aplicația">
+      <Download className="size-4" /> <span className="hidden sm:inline">Instalează</span>
+    </Button>
   );
 }
 
