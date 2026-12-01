@@ -3,9 +3,11 @@ import { assertCompetition, requireStaff, seatFromToken } from "@/lib/server/aut
 import { competitionContext, guideFor, type AssistantRole } from "@/lib/server/assistantContext";
 import { loadBundle } from "@/lib/server/data";
 import { HttpError, json } from "@/lib/server/db";
-import { FALLBACK_MODELS, aiError, friendlyAiError, isModelMissing } from "@/lib/server/gemini";
+import { FALLBACK_MODELS, aiError, discoverModels, friendlyAiError, isModelMissing } from "@/lib/server/gemini";
 import { loadRulebook } from "@/lib/server/rulebookStore";
 import type { JudgeSeat } from "@/lib/types";
+
+let workingModel: string | null = null;
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -82,34 +84,45 @@ export async function POST(req: Request) {
     const config = { systemInstruction: systemPrompt(role, guideFor(role), bundle ? competitionContext(bundle, role, seat) : "", !!rulebook), temperature: 0.2 };
     const ai = new GoogleGenAI({ apiKey });
     const preferred = process.env.GEMINI_MODEL?.trim();
+    const tried = new Set<string>();
     let lastError = "";
-    for (const model of [...new Set([...(preferred ? [preferred] : []), ...FALLBACK_MODELS])]) {
-      try {
-        const stream = await ai.models.generateContentStream({ model, contents, config });
-        const enc = new TextEncoder();
-        const out = new ReadableStream<Uint8Array>({
-          async start(controller) {
-            try {
-              for await (const chunk of stream) if (chunk.text) controller.enqueue(enc.encode(chunk.text));
-            } catch (e) {
-              console.error("assistant stream", aiError(e));
-              controller.enqueue(enc.encode("\n\n[Răspunsul s-a întrerupt. Încearcă din nou.]"));
-            }
-            controller.close();
-          },
-        });
-        return new Response(out, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-      } catch (e) {
-        const { status, message } = aiError(e);
-        console.error(`assistant ${model}`, status, message);
-        if (isModelMissing(status, message)) {
-          lastError = message;
-          continue;
+    const attempt = async (models: string[]) => {
+      for (const model of models) {
+        if (tried.has(model)) continue;
+        tried.add(model);
+        try {
+          const stream = await ai.models.generateContentStream({ model, contents, config });
+          workingModel = model;
+          const enc = new TextEncoder();
+          const out = new ReadableStream<Uint8Array>({
+            async start(controller) {
+              try {
+                for await (const chunk of stream) if (chunk.text) controller.enqueue(enc.encode(chunk.text));
+              } catch (e) {
+                console.error("assistant stream", aiError(e));
+                controller.enqueue(enc.encode("\n\n[Răspunsul s-a întrerupt. Încearcă din nou.]"));
+              }
+              controller.close();
+            },
+          });
+          return new Response(out, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+        } catch (e) {
+          const { status, message } = aiError(e);
+          console.error(`assistant ${model}`, status, message);
+          if (isModelMissing(status, message)) {
+            lastError = message;
+            continue;
+          }
+          throw new HttpError(502, friendlyAiError(status, message, "răspunde"));
         }
-        throw new HttpError(502, friendlyAiError(status, message, "răspunde"));
       }
-    }
-    throw new HttpError(502, `Niciun model Gemini disponibil (${lastError}). Setează GEMINI_MODEL în Vercel.`);
+      return null;
+    };
+    const res =
+      (await attempt([...(preferred ? [preferred] : []), ...(workingModel ? [workingModel] : []), ...FALLBACK_MODELS])) ??
+      (await attempt(await discoverModels(ai, tried)));
+    if (res) return res;
+    throw new HttpError(502, `Niciun model Gemini disponibil (încercate: ${[...tried].join(", ")}; ${lastError}). Setează GEMINI_MODEL în Vercel.`);
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message }, e.status);
     console.error(e);

@@ -4,7 +4,7 @@ import { HttpError, handle } from "@/lib/server/db";
 import type { RulebookExtraction } from "@/lib/rulebook";
 import { cleanText } from "@/lib/scoring";
 import { savePendingRulebook } from "@/lib/server/rulebookStore";
-import { FALLBACK_MODELS, aiError, friendlyAiError, isModelMissing } from "@/lib/server/gemini";
+import { FALLBACK_MODELS, aiError, discoverModels, friendlyAiError, isModelMissing } from "@/lib/server/gemini";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -171,26 +171,6 @@ async function generate(ai: GoogleGenAI, model: string, parts: Part[]): Promise<
   }
 }
 
-async function discoverModels(ai: GoogleGenAI, exclude: Set<string>): Promise<string[]> {
-  const found: string[] = [];
-  try {
-    const pager = await ai.models.list({ config: { pageSize: 100 } });
-    for await (const m of pager) {
-      const name = (m.name ?? "").replace(/^models\//, "");
-      if (!name.startsWith("gemini-") || exclude.has(name)) continue;
-      if (m.supportedActions && !m.supportedActions.includes("generateContent")) continue;
-      if (/embedding|image|tts|audio|live|robotics|computer-use/i.test(name)) continue;
-      found.push(name);
-    }
-  } catch (e) {
-    const { status, message } = aiError(e);
-    console.error("gemini models.list", status, message);
-    throw new HttpError(502, friendlyAiError(status, message));
-  }
-  const rank = (n: string) => (n.includes("flash") ? 0 : 1) + (/preview|exp/.test(n) ? 2 : 0);
-  return found.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a)).slice(0, MAX_DISCOVERED);
-}
-
 async function generateWithFallback(ai: GoogleGenAI, parts: Part[]): Promise<{ text: string | undefined; model: string }> {
   const preferred = process.env.GEMINI_MODEL?.trim();
   const tried = new Set<string>();
@@ -208,7 +188,7 @@ async function generateWithFallback(ai: GoogleGenAI, parts: Part[]): Promise<{ t
   };
   const first = await attempt([...(preferred ? [preferred] : []), ...FALLBACK_MODELS]);
   if (first) return first;
-  const discovered = await discoverModels(ai, tried);
+  const discovered = await discoverModels(ai, tried, MAX_DISCOVERED);
   const second = await attempt(discovered);
   if (second) return second;
   throw new HttpError(502, `Niciun model Gemini nu este disponibil pentru această cheie (încercate: ${[...tried].join(", ")}). Setează GEMINI_MODEL în Vercel.`);

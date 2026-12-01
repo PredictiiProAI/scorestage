@@ -1,6 +1,8 @@
 import "server-only";
+import type { GoogleGenAI } from "@google/genai";
+import { HttpError } from "./db";
 
-export const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
+export const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 
 export function aiError(e: unknown): { status: number; message: string } {
   const err = e as { status?: number; message?: string };
@@ -23,4 +25,25 @@ export function friendlyAiError(status: number, message: string, what = "analiza
 
 export function isModelMissing(status: number, message: string) {
   return status === 404 || /not found|not supported for generatecontent|is not available|no longer available|unknown model|unsupported model/i.test(message);
+}
+
+/** Modelele Gemini disponibile pentru cheie (flash stabile întâi), când cele din FALLBACK_MODELS au fost retrase. */
+export async function discoverModels(ai: GoogleGenAI, exclude: Set<string>, max = 5): Promise<string[]> {
+  const found: string[] = [];
+  try {
+    const pager = await ai.models.list({ config: { pageSize: 100 } });
+    for await (const m of pager) {
+      const name = (m.name ?? "").replace(/^models\//, "");
+      if (!name.startsWith("gemini-") || exclude.has(name)) continue;
+      if (m.supportedActions && !m.supportedActions.includes("generateContent")) continue;
+      if (/embedding|image|tts|audio|live|robotics|computer-use/i.test(name)) continue;
+      found.push(name);
+    }
+  } catch (e) {
+    const { status, message } = aiError(e);
+    console.error("gemini models.list", status, message);
+    throw new HttpError(502, friendlyAiError(status, message));
+  }
+  const rank = (n: string) => (n.includes("flash") ? 0 : 1) + (/preview|exp/.test(n) ? 2 : 0);
+  return found.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a)).slice(0, max);
 }
