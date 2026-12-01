@@ -263,6 +263,7 @@ function EntryCard({ entry, onWrong }: { entry: Entry; onWrong: () => void }) {
           {entry.participants.length > 0 && <div className="text-sm text-slate-300">{entry.participants.join(", ")}</div>}
           <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-400">
             {entry.club_name && <span>{entry.club_name}</span>}
+            {entry.coach_name && <span>Antrenor: {entry.coach_name}</span>}
             <span>{categoryLabel(`${entry.age_group}|${entry.level}|${entry.format}`)}</span>
             <Badge>{ENTRY_STATUS_LABEL[entry.status]}</Badge>
           </div>

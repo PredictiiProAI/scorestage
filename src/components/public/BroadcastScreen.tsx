@@ -3,7 +3,7 @@
 import { ArrowLeft, Maximize, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
+import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
@@ -28,11 +28,11 @@ export function BroadcastScreen({ slug }: { slug: string }) {
     const out: { title: string; rows: { place: string; rank: string; name: string; sub: string; score: string }[] }[] = [];
     for (const k of cats) {
       const list = data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null).sort((a, b) => a.computed_place! - b.computed_place!).slice(0, 6);
-      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, sub: [e.club_name, e.placement_label].filter(Boolean).join(" · "), score: fmtScore(e.final_score ?? null, 3) }; }) });
+      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, sub: [clubCoach(e), e.placement_label].filter(Boolean).join(" · "), score: fmtScore(e.final_score ?? null, 3) }; }) });
     }
     const byId = new Map(data.entries.map((e) => [e.id, e]));
     for (const a of data.awards) {
-      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", sub: byId.get(id)?.club_name ?? "", score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
+      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", sub: clubCoach(byId.get(id) ?? {}), score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
     }
     return out;
   }, [data, visOf]);
@@ -72,7 +72,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
           <img src={c.logo_url} alt="" className="size-12 shrink-0 rounded-2xl bg-white object-contain p-1.5 sm:size-20 shadow-[0_0_40px_-8px_var(--accent)]" />
         )}
         <div className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
-          <h1 className="led truncate text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl xl:text-6xl">{c.name}</h1>
+          <h1 className="led line-clamp-2 text-2xl font-black leading-tight tracking-tight [text-wrap:balance] sm:text-4xl lg:text-4xl xl:text-5xl">{c.name}</h1>
           <div className="mt-1 truncate text-xs font-medium uppercase tracking-[0.2em] text-slate-400 sm:text-base lg:text-xl">{[fmtDate(c.event_date), c.location].filter(Boolean).join(" · ")}</div>
         </div>
         {c.status === "live" && (
@@ -101,7 +101,8 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                     {active.participants.length > 1 && <div className="mt-3 text-xl text-slate-300 sm:text-3xl">{active.participants.join(", ")}</div>}
                   </div>
                 </div>
-                <div className="mt-5 text-xl font-semibold text-slate-200 sm:mt-8 sm:text-3xl lg:text-4xl">{[active.club_name, categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
+                {clubCoach(active) && <div className="mt-5 text-xl font-semibold text-slate-200 sm:mt-8 sm:text-3xl lg:text-4xl">{clubCoach(active)}</div>}
+                <div className={cx("whitespace-nowrap text-lg font-medium text-slate-400 sm:text-2xl lg:text-3xl", clubCoach(active) ? "mt-2" : "mt-5 sm:mt-8")}>{categoryLabel(categoryKey(active))}</div>
                 <div className="mt-3 text-base font-medium uppercase tracking-widest sm:text-2xl text-[var(--accent)] [filter:brightness(1.5)]">{ENTRY_STATUS_LABEL[active.status]}</div>
               </div>
             ) : (
@@ -116,7 +117,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                   <li key={e.id} className={cx("reveal flex items-center gap-3 text-lg sm:gap-5 sm:text-3xl", i === 0 ? "font-bold text-white" : "text-slate-400")} style={{ ["--d" as string]: `${i * 90}ms` }}>
                     <span className={cx("tabular w-20 shrink-0 rounded-xl py-1 text-center sm:w-28", i === 0 ? "bg-white/10 ring-1 ring-[var(--accent)]" : "")}>#{e.start_number ?? "—"}</span>
                     <span className="min-w-0 flex-1 truncate">{e.entry_name}</span>
-                    <span className="hidden truncate text-2xl text-slate-500 sm:inline">{e.club_name}</span>
+                    <span className="hidden max-w-[45%] truncate text-2xl text-slate-500 sm:inline">{clubCoach(e)}</span>
                   </li>
                 ))}
               </ul>

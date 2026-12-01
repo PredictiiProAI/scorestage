@@ -56,3 +56,6 @@ export const fmtDate = (d: string | null | undefined) =>
   d ? new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" }).format(new Date(d)) : "";
 
 export const placeLabel = (p: number | null | undefined) => (p ? `Locul ${p}` : "—");
+
+export const clubCoach = (e: { club_name?: string | null; coach_name?: string | null }) =>
+  [e.club_name, e.coach_name ? `Antrenor: ${e.coach_name}` : null].filter(Boolean).join(" · ");

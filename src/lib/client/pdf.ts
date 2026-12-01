@@ -633,12 +633,15 @@ async function drawCertificate(doc: JsPDF, p: CertificateInput, cache?: ImageCac
   doc.text(nameLines, W / 2, nameY, { align: "center", lineHeightFactor: 1.05 });
 
   const showMembers = entry.participants.length > 1 || (entry.participants[0] && entry.participants[0] !== entry.entry_name);
-  const sub = [showMembers ? entry.participants.join(", ") : null, entry.club_name].filter(Boolean).join("  ·  ");
-  if (sub) {
+  const subLines = [
+    showMembers ? entry.participants.join(", ") : null,
+    [entry.club_name, entry.coach_name ? `Antrenor: ${entry.coach_name}` : null].filter(Boolean).join("  ·  ") || null,
+  ].filter((l): l is string => !!l);
+  if (subLines.length) {
     doc.setFont("Noto", "normal");
     doc.setFontSize(11);
     doc.setTextColor(...muted);
-    doc.text(doc.splitTextToSize(sub, W - 90)[0], W / 2, 104, { align: "center" });
+    subLines.forEach((l, i) => doc.text(doc.splitTextToSize(l, W - 90)[0], W / 2, (subLines.length > 1 ? 101 : 104) + i * 5.5, { align: "center" }));
   }
 
   doc.setFont("Noto", "bold");

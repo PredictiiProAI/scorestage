@@ -4,7 +4,7 @@ import { PublicQrButton } from "../PublicQr";
 import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Users, Vote, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
-import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, fmtScore } from "@/lib/labels";
+import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, clubCoach, fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry, EntryStatus, Visibility } from "@/lib/types";
 import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
@@ -134,7 +134,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
   const filtered = entries.filter((e) => {
     const s = q.trim().toLowerCase();
     if (!s) return true;
-    return [e.entry_name, e.club_name, String(e.start_number ?? ""), e.participants.join(" ")].some((x) => (x ?? "").toLowerCase().includes(s));
+    return [e.entry_name, e.club_name, e.coach_name, String(e.start_number ?? ""), e.participants.join(" ")].some((x) => (x ?? "").toLowerCase().includes(s));
   });
   const scoresFor = (eid: string) => bundle.scores.filter((s) => s.entry_id === eid);
   const res = active ? computed.results.get(active.id) : undefined;
@@ -161,7 +161,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                 <div className="min-w-0 flex-1">
                   <div className="break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl">{active.entry_name}</div>
                   {active.participants.length > 1 && <div className="truncate text-sm text-slate-300">{active.participants.join(", ")}</div>}
-                  <div className="mt-1 text-sm text-slate-400">{[active.club_name, categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
+                  <div className="mt-1 text-sm text-slate-400">{[clubCoach(active), categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
                 </div>
                 <Badge className={ENTRY_STATUS_COLOR[active.status]}>{ENTRY_STATUS_LABEL[active.status]}</Badge>
               </div>
@@ -255,7 +255,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                   <span className="tabular w-10 shrink-0 text-slate-400 sm:w-12">#{e.start_number ?? "—"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-2 break-words">{e.entry_name}</div>
-                    <div className="line-clamp-2 text-xs text-slate-500">{categoryLabel(categoryKey(e))}</div>
+                    <div className="line-clamp-2 text-xs text-slate-500">{[clubCoach(e), categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
                   </div>
                   {!!r?.count && <span className="tabular shrink-0 text-right text-xs">{`${fmtScore(r.final, 2)} (${r.count})`}</span>}
                   <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>

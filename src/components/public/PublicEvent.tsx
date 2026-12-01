@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
-import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
+import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
@@ -65,7 +65,7 @@ export function PublicEvent({ slug }: { slug: string }) {
               <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
               <div className="min-w-0">
                 <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
-                <div className="text-sm text-slate-400">{[active.club_name, categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
+                <div className="text-sm text-slate-400">{[clubCoach(active), categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
               </div>
             </div>
           </div>
@@ -96,7 +96,7 @@ export function PublicEvent({ slug }: { slug: string }) {
 
 function matches(e: Entry, q: string) {
   const s = norm(q.trim());
-  return !s || norm([e.entry_name, e.club_name, e.participants.join(" "), String(e.start_number ?? "")].join(" ")).includes(s);
+  return !s || norm([e.entry_name, e.club_name, e.coach_name ?? "", e.participants.join(" "), String(e.start_number ?? "")].join(" ")).includes(s);
 }
 
 function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: string) => string }) {
@@ -112,7 +112,7 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
               <span className="tabular w-12 text-right font-semibold text-slate-400">#{e.start_number ?? "—"}</span>
               <div className="min-w-0 flex-1">
                 <div className="line-clamp-2 break-words">{e.entry_name}</div>
-                <div className="line-clamp-2 text-xs text-slate-500">{[e.club_name, categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
+                <div className="line-clamp-2 text-xs text-slate-500">{[clubCoach(e), categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
               </div>
               {pub && e.final_score != null && <span className="tabular text-sm font-semibold">{fmtScore(e.final_score, 3)}</span>}
               <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>
@@ -172,7 +172,7 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="line-clamp-2 break-words font-medium">#{e.start_number ?? "—"} {e.entry_name}</div>
-                  <div className="line-clamp-2 text-xs text-slate-500">{e.club_name}</div>
+                  <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>
                 </div>
                 {thresholds && e.placement_label && <Badge className="bg-[var(--accent)] text-white">{e.placement_label}</Badge>}
                 <span className="tabular w-16 text-right font-semibold">{fmtScore(e.final_score ?? null, 3)}</span>
@@ -201,7 +201,7 @@ function Awards({ data }: { data: PublicData }) {
                 <li key={id} className="flex items-center gap-2 border-t border-white/[0.07] py-2 first:border-0">
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">#{e.start_number ?? "—"} {e.entry_name}</div>
-                    <div className="text-xs text-slate-500">{e.club_name}</div>
+                    <div className="text-xs text-slate-500">{clubCoach(e)}</div>
                   </div>
                   <PdfButtons data={data} e={e} awardName={a.name} />
                 </li>
