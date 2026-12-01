@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, ClipboardPaste, FileText, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardPaste, FileText, ListOrdered, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
 import { DateInput } from "../DateInput";
 import { useRef, useState, type ReactNode } from "react";
 import { staffApi, staffCode } from "@/lib/client/api";
@@ -191,9 +191,12 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
             </Section>
 
             <Section title={`Înlocuiește criteriile (${x.criteria.length})`} checked={apply.criteria} onCheck={(v) => setApply({ ...apply, criteria: v })}>
-              <p className="text-xs text-slate-500"><b className="text-slate-300">Departajare</b> = ordinea în care se compară criteriile la note finale egale (1 = primul). Gol = criteriul nu contează la departajare.{" "}
-                <button type="button" className="font-medium text-[var(--accent)] hover:underline" onClick={() => setX({ ...x, criteria: x.criteria.map((c, i) => ({ ...c, tie_break_priority: i + 1 })) })}>Folosește ordinea de mai jos</button>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-500"><b className="text-slate-300">Departajare</b> = ordinea în care se compară criteriile la note finale egale (1 = primul). Gol = criteriul nu contează la departajare.</p>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setX({ ...x, criteria: x.criteria.map((c, i) => ({ ...c, tie_break_priority: i + 1 })) })}>
+                  <ListOrdered className="size-4" /> Departajare în ordinea criteriilor
+                </Button>
+              </div>
               {x.criteria.map((c, i) => (
                 <div key={i} className="grid grid-cols-3 items-end gap-2 rounded-xl border border-white/[0.07] bg-black/20 p-3 sm:grid-cols-[2fr_1.2fr_repeat(4,minmax(0,0.75fr))_auto]">
                   <Mini label="Criteriu" className="col-span-3 sm:col-span-1"><Input value={c.name} onChange={(e) => setRow("criteria", i, { name: e.target.value })} /></Mini>

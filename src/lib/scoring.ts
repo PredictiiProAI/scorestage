@@ -113,6 +113,15 @@ export function thresholdLabel(score: number | null, thresholds: PlacementThresh
   return t?.label ?? null;
 }
 
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+/** Rangul calificativului (1 = pragul cel mai mare), afișat cu cifră romană în locul numărului de ordine. */
+export function thresholdTier(label: string | null | undefined, thresholds: PlacementThreshold[]) {
+  if (!label) return null;
+  const i = [...thresholds].sort((a, b) => Number(b.min_score) - Number(a.min_score)).findIndex((t) => t.label === label);
+  return i < 0 ? null : { tier: i + 1, roman: ROMAN[i] ?? String(i + 1) };
+}
+
 const resolvedFor = (tieBreaks: TieBreak[], pred: (t: TieBreak) => boolean) =>
   tieBreaks.filter((t) => t.status === "resolved" && t.winner_entry_id && pred(t));
 
@@ -232,7 +241,7 @@ export function computeAll(
       k,
     );
     r.places.forEach((p, id) => places.set(id, p));
-    for (const t of r.ties) if (t.place <= 3) podiumTies.push({ categoryKey: k, ...t });
+    if (competition.placement_mode !== "thresholds") for (const t of r.ties) if (t.place <= 3) podiumTies.push({ categoryKey: k, ...t });
   }
   const rows = entries.map((e) => {
     const r = results.get(e.id)!;

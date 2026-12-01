@@ -120,7 +120,7 @@ export function TieBreakGuide() {
           <li>La voturi egale sau fără voturi, masa tehnică (președintele juriului) <b>alege manual</b> câștigătorul.</li>
           <li>Câștigătorul ia locul mai bun, ceilalți rămân pe locul următor. Dacă erau 3 sau mai mulți egali, cei rămași pot fi departajați printr-un nou vot.</li>
         </ol>
-        <p className="mt-1 text-slate-400">Participanții marcați Absent (DNS) nu intră în clasament. În modul „Praguri” calificativul (ex.: Aur) vine doar din intervalul notei finale; egalitatea nu schimbă calificativul.</p>
+        <p className="mt-1 text-slate-400">Participanții marcați Absent (DNS) nu intră în clasament. În modul „Praguri” locul e calificativul (ex.: Locul I), dat doar de intervalul notei finale; mai mulți participanți pot avea același calificativ, deci egalitatea nu cere departajare. Departajarea se face doar dacă egalitatea decide un premiu special (ex.: premiul în bani).</p>
       </Topic>
     </Section>
   );
@@ -176,7 +176,7 @@ export function AdminGuide() {
         <p>Oricâte criterii, fiecare cu minim, maxim, pas, etichete de scală (ex.: 8=Foarte bine), indicii pe format și prioritate de departajare (1 = primul comparat). Salvează cu <b>Salvează criteriile</b>.</p>
       </Topic>
       <Topic title="Clasare (praguri)">
-        <p>În modul Praguri definești intervale de notă finală cu etichete (ex.: Aur 9–10, Argint 8–8,99). În Clasament strict contează doar locul 1, 2, 3…</p>
+        <p>În modul Praguri definești intervale de notă finală cu etichete (ex.: Aur 9–10, Argint 8–8,99). Public, pe ecranul TV și pe diplome apare calificativul (I, II, III), nu numărul de ordine. În Clasament strict contează doar locul 1, 2, 3…</p>
       </Topic>
       <Topic title="Premii speciale">
         <p>Premii transversale (ex.: Marele Premiu): nume, trofeu, număr de câștigători și filtre (format, grupă de vârstă, nivel; gol = toți). Câștigă notele finale cele mai mari dintre participanții eligibili.</p>

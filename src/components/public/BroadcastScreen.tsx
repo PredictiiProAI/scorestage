@@ -4,7 +4,7 @@ import { ArrowLeft, Maximize, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
-import { categoryKey, categoryLabel } from "@/lib/scoring";
+import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
 import { usePublicEvent } from "./usePublicEvent";
@@ -23,14 +23,15 @@ export function BroadcastScreen({ slug }: { slug: string }) {
   const panels = useMemo(() => {
     if (!data) return [];
     const cats = [...new Set(data.entries.map(categoryKey))].filter((k) => visOf(k) === "published");
-    const out: { title: string; rows: { place: string; name: string; sub: string; score: string }[] }[] = [];
+    const thresholds = data.competition.placement_mode === "thresholds";
+    const out: { title: string; rows: { place: string; rank: string; name: string; sub: string; score: string }[] }[] = [];
     for (const k of cats) {
       const list = data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null).sort((a, b) => a.computed_place! - b.computed_place!).slice(0, 6);
-      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => ({ place: String(e.computed_place), name: e.entry_name, sub: [e.club_name, e.placement_label].filter(Boolean).join(" · "), score: fmtScore(e.final_score ?? null, 3) })) });
+      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, sub: [e.club_name, e.placement_label].filter(Boolean).join(" · "), score: fmtScore(e.final_score ?? null, 3) }; }) });
     }
     const byId = new Map(data.entries.map((e) => [e.id, e]));
     for (const a of data.awards) {
-      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), name: byId.get(id)?.entry_name ?? "", sub: byId.get(id)?.club_name ?? "", score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
+      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", sub: byId.get(id)?.club_name ?? "", score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
     }
     return out;
   }, [data, visOf]);
@@ -128,8 +129,8 @@ export function BroadcastScreen({ slug }: { slug: string }) {
               </div>
               <ul className="flex flex-col gap-4">
                 {panel.rows.map((r, i) => (
-                  <li key={i} className={cx("reveal flex items-center gap-3 rounded-2xl p-3 ring-1 sm:gap-5 sm:p-4", r.place === "1" ? "bg-amber-400/10 ring-amber-300/40" : "bg-white/[0.04] ring-white/10")} style={{ ["--d" as string]: `${200 + i * 140}ms` }}>
-                    <span className={cx("flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-black sm:size-16 sm:text-4xl", medal(r.place))}>{r.place}</span>
+                  <li key={i} className={cx("reveal flex items-center gap-3 rounded-2xl p-3 ring-1 sm:gap-5 sm:p-4", r.rank === "1" ? "bg-amber-400/10 ring-amber-300/40" : "bg-white/[0.04] ring-white/10")} style={{ ["--d" as string]: `${200 + i * 140}ms` }}>
+                    <span className={cx("flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-black sm:size-16 sm:text-4xl", medal(r.rank))}>{r.place}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-lg font-bold sm:text-3xl">{r.name}</div>
                       <div className="truncate text-sm text-slate-400 sm:text-xl">{r.sub}</div>

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
-import { categoryKey, categoryLabel } from "@/lib/scoring";
+import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
@@ -153,6 +153,7 @@ function PdfButtons({ data, e, awardName }: { data: PublicData; e: Entry; awardN
 
 function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: string }) {
   const thresholds = data.competition.placement_mode === "thresholds";
+  const rankOf = (e: PublicData["entries"][number]) => (thresholds ? thresholdTier(e.placement_label, data.thresholds) : null);
   const shown = useMemo(
     () => cats.map((k) => ({ k, list: data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null && matches(e, q)).sort((a, b) => a.computed_place! - b.computed_place!) })).filter((x) => x.list.length),
     [cats, data.entries, q],
@@ -166,8 +167,8 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
           <ul>
             {list.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 border-t border-white/[0.07] py-2 first:border-0">
-                <span className={cx("flex size-10 items-center justify-center rounded-full font-black ring-1 ring-white/15", e.computed_place === 1 ? "bg-gradient-to-br from-[#fde68a] to-amber-500 text-black shadow-[0_0_20px_-4px_rgb(251_191_36)]" : e.computed_place === 2 ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_16px_-6px_rgb(226_232_240)]" : e.computed_place === 3 ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_16px_-6px_rgb(180_83_9)]" : "bg-white/[0.06]")}>
-                  {e.computed_place}
+                <span className={cx("flex size-10 items-center justify-center rounded-full font-black ring-1 ring-white/15", (thresholds ? rankOf(e)?.tier : e.computed_place) === 1 ? "bg-gradient-to-br from-[#fde68a] to-amber-500 text-black shadow-[0_0_20px_-4px_rgb(251_191_36)]" : (thresholds ? rankOf(e)?.tier : e.computed_place) === 2 ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_16px_-6px_rgb(226_232_240)]" : (thresholds ? rankOf(e)?.tier : e.computed_place) === 3 ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_16px_-6px_rgb(180_83_9)]" : "bg-white/[0.06]")}>
+                  {thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">#{e.start_number ?? "—"} {e.entry_name}</div>
