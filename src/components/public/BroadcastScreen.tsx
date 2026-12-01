@@ -3,7 +3,7 @@
 import { ArrowLeft, Maximize, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore } from "@/lib/labels";
+import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members, membersShort } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
@@ -98,7 +98,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                   <span className="tabular shrink-0 rounded-3xl bg-[var(--accent)] px-5 py-2 text-5xl font-black sm:px-8 sm:py-4 sm:text-7xl lg:text-8xl shadow-[inset_0_2px_0_rgb(255_255_255/0.3),0_0_80px_-10px_var(--accent)]">#{active.start_number ?? "—"}</span>
                   <div className="min-w-0">
                     <div className="led break-words text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{active.entry_name}</div>
-                    {active.participants.length > 1 && <div className="mt-3 text-xl text-slate-300 sm:text-3xl">{active.participants.join(", ")}</div>}
+                    {members(active).length > 0 && <div className="mt-3 text-xl text-slate-300 sm:text-3xl">{members(active).join(", ")}</div>}
                   </div>
                 </div>
                 {clubCoach(active) && <div className="mt-5 text-xl font-semibold text-slate-200 sm:mt-8 sm:text-3xl lg:text-4xl">{clubCoach(active)}</div>}
@@ -118,6 +118,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                     <span className={cx("tabular w-20 shrink-0 rounded-xl py-1 text-center sm:w-28", i === 0 ? "bg-white/10 ring-1 ring-[var(--accent)]" : "")}>#{e.start_number ?? "—"}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{e.entry_name}</span>
+                      {members(e).length > 0 && <span className="block truncate text-sm font-normal text-slate-300 sm:text-xl">{membersShort(e)}</span>}
                       {clubCoach(e) && <span className="block truncate text-sm font-normal text-slate-500 sm:hidden">{clubCoach(e)}</span>}
                     </span>
                     <span className="hidden max-w-[45%] truncate text-2xl text-slate-500 sm:inline">{clubCoach(e)}</span>

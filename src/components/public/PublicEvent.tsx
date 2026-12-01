@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
-import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore } from "@/lib/labels";
+import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
+import { MembersLink } from "../MembersLink";
 
 type Tab = "live" | "results" | "awards";
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -65,6 +66,7 @@ export function PublicEvent({ slug }: { slug: string }) {
               <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
               <div className="min-w-0">
                 <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
+                {members(active).length > 0 && <div className="text-sm text-slate-300">{members(active).join(", ")}</div>}
                 {clubCoach(active) && <div className="text-sm text-slate-400">{clubCoach(active)}</div>}
                 <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
               </div>
@@ -113,6 +115,7 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
               <span className="tabular w-12 text-right font-semibold text-slate-400">#{e.start_number ?? "—"}</span>
               <div className="min-w-0 flex-1">
                 <div className="line-clamp-2 break-words">{e.entry_name}</div>
+                <MembersLink entry={e} />
                 {clubCoach(e) && <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>}
                 <div className="text-xs font-medium text-slate-400">{categoryLabel(categoryKey(e))}</div>
               </div>

@@ -1,10 +1,11 @@
 "use client";
 
 import { PublicQrButton } from "../PublicQr";
+import { MembersLink } from "../MembersLink";
 import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Users, Vote, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
-import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, clubCoach, fmtScore } from "@/lib/labels";
+import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, clubCoach, fmtScore, members } from "@/lib/labels";
 import type { CompetitionBundle, Entry, EntryStatus, Visibility } from "@/lib/types";
 import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
@@ -160,7 +161,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                 <div className="tabular flex min-w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] px-3 py-2 text-2xl sm:min-w-20 sm:px-4 sm:py-3 sm:text-3xl font-black text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</div>
                 <div className="min-w-0 flex-1">
                   <div className="break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl">{active.entry_name}</div>
-                  {active.participants.length > 1 && <div className="truncate text-sm text-slate-300">{active.participants.join(", ")}</div>}
+                  {members(active).length > 0 && <div className="break-words text-sm text-slate-300">{members(active).join(", ")}</div>}
                   {clubCoach(active) && <div className="mt-1 text-sm text-slate-400">{clubCoach(active)}</div>}
                   <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
                 </div>
@@ -256,6 +257,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                   <span className="tabular w-10 shrink-0 text-slate-400 sm:w-12">#{e.start_number ?? "—"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-2 break-words">{e.entry_name}</div>
+                    <MembersLink entry={e} />
                     {clubCoach(e) && <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>}
                     <div className="text-xs font-medium text-slate-400">{categoryLabel(categoryKey(e))}</div>
                   </div>

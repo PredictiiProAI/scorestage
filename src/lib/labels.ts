@@ -59,3 +59,14 @@ export const placeLabel = (p: number | null | undefined) => (p ? `Locul ${p}` : 
 
 export const clubCoach = (e: { club_name?: string | null; coach_name?: string | null }) =>
   [e.club_name, e.coach_name ? `Antrenor: ${e.coach_name}` : null].filter(Boolean).join(" · ");
+
+export const members = (e: { entry_name: string; participants: string[] }) => {
+  const k = (x: string) => x.trim().toLowerCase();
+  const list = e.participants.map((p) => p.trim()).filter(Boolean);
+  return list.length === 1 && k(list[0]) === k(e.entry_name) ? [] : list;
+};
+
+export const membersShort = (e: { entry_name: string; participants: string[] }, max = 3) => {
+  const m = members(e);
+  return m.length <= max ? m.join(", ") : `${m.slice(0, max - 1).join(", ")} +${m.length - max + 1}`;
+};
