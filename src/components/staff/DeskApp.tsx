@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicQrButton } from "../PublicQr";
 import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Users, Vote, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
@@ -80,6 +81,7 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
         />
         <a href={`/e/${c.slug}`} target="_blank" rel="noreferrer"><Button variant="secondary" size="sm"><ExternalLink className="size-4" /> Pagina publică</Button></a>
         <a href={`/e/${c.slug}/screen`} target="_blank" rel="noreferrer"><Button variant="secondary" size="sm"><MonitorPlay className="size-4" /> Ecran TV</Button></a>
+        <PublicQrButton slug={c.slug} name={c.name} />
         <DiplomasButton bundle={bundle} />
       </div>
       {c.status === "draft" && <Notice kind="warning">Competiția este „Ciornă”: pagina publică nu este vizibilă. Treci pe „Live” la start.</Notice>}

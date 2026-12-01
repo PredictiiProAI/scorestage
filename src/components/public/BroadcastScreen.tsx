@@ -8,6 +8,7 @@ import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
 import { usePublicEvent } from "./usePublicEvent";
+import { ScreenQr } from "../PublicQr";
 
 export function BroadcastScreen({ slug }: { slug: string }) {
   const router = useRouter();
@@ -79,6 +80,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
             <span className="live-dot size-3 text-white" /> Live
           </span>
         )}
+        <ScreenQr slug={slug} />
         <div className="tabular shrink-0 rounded-2xl bg-white/[0.05] px-3 py-1 text-2xl font-bold sm:px-5 sm:py-2 sm:text-4xl lg:text-5xl text-slate-100 ring-1 ring-white/10">{now?.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bucharest" })}</div>
         <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} className="shrink-0 rounded-xl p-2 text-slate-500 transition sm:p-3 hover:bg-white/10 hover:text-white" aria-label="Ecran complet">
           <Maximize className="size-5 sm:size-7" />

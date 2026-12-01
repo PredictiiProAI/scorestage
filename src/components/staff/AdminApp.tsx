@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicQrButton } from "../PublicQr";
 import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -123,6 +124,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
         <h1 className="mr-auto text-2xl font-bold tracking-tight text-white">{c.name}</h1>
         {c.status === "live" ? <LiveBadge /> : <Badge>{COMPETITION_STATUS_LABEL[c.status]}</Badge>}
         <a href={`/e/${c.slug}`} target="_blank" rel="noreferrer" className="rounded-lg bg-white/[0.05] px-2.5 py-1 font-mono text-xs text-cyan-300 ring-1 ring-white/10 transition hover:bg-white/10">/e/{c.slug}</a>
+        <PublicQrButton slug={c.slug} name={c.name} />
         <DiplomasButton bundle={bundle} />
       </div>
       <Tabs

@@ -72,7 +72,7 @@ export function PublicEvent({ slug }: { slug: string }) {
         )}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-          <Input className="h-12 pl-11" placeholder="Caută după nume, club sau număr de start…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="h-12 pl-11" placeholder="Caută nume, club sau nr.…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Tabs
           value={tab}
@@ -111,8 +111,8 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
             <li key={e.id} className={cx("flex items-center gap-3 border-t border-white/[0.07] py-2 first:border-0", e.id === data.competition.active_entry_id && "bg-emerald-500/10")}>
               <span className="tabular w-12 text-right font-semibold text-slate-400">#{e.start_number ?? "—"}</span>
               <div className="min-w-0 flex-1">
-                <div className="truncate">{e.entry_name}</div>
-                <div className="truncate text-xs text-slate-500">{[e.club_name, categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
+                <div className="line-clamp-2 break-words">{e.entry_name}</div>
+                <div className="line-clamp-2 text-xs text-slate-500">{[e.club_name, categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
               </div>
               {pub && e.final_score != null && <span className="tabular text-sm font-semibold">{fmtScore(e.final_score, 3)}</span>}
               <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>
@@ -171,8 +171,8 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
                   {thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">#{e.start_number ?? "—"} {e.entry_name}</div>
-                  <div className="truncate text-xs text-slate-500">{e.club_name}</div>
+                  <div className="line-clamp-2 break-words font-medium">#{e.start_number ?? "—"} {e.entry_name}</div>
+                  <div className="line-clamp-2 text-xs text-slate-500">{e.club_name}</div>
                 </div>
                 {thresholds && e.placement_label && <Badge className="bg-[var(--accent)] text-white">{e.placement_label}</Badge>}
                 <span className="tabular w-16 text-right font-semibold">{fmtScore(e.final_score ?? null, 3)}</span>
