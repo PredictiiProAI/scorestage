@@ -261,7 +261,10 @@ function JoinScreen({
         )}
       </div>
       </div>
-      <Link href="/" className="text-center text-sm text-slate-500 transition hover:text-slate-200">← ScoreStage</Link>
+      <div className="flex justify-center gap-4 text-sm text-slate-500">
+        <Link href="/" className="transition hover:text-slate-200">← ScoreStage</Link>
+        <Link href="/ghid#juriu" className="transition hover:text-slate-200">Ghid juriu</Link>
+      </div>
     </main>
   );
 }
