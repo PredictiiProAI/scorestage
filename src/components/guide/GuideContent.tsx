@@ -154,6 +154,7 @@ export function DeskGuide() {
           <li>Fiecare categorie are vizibilitate: <b>Doar live</b> → <b>Verificat (masă)</b> → <b>Publicat</b>. Publicul vede rezultatele doar la „Publicat”.</li>
           <li>Premiile speciale se calculează automat; le faci vizibile cu <b>Publică</b>.</li>
           <li>Egalitățile se rezolvă în tabul <b>Departajări</b> (vezi <a href="#departajare" className="underline">Departajare</a>).</li>
+          <li><b>Toate diplomele</b> (sus, lângă numele competiției, și în Administrare): un singur PDF de printat, câte o diplomă pe pagină pentru fiecare participant notat (pe categorii, în ordinea locurilor), apoi diplomele premiilor speciale. Absenții nu primesc diplomă.</li>
           <li>La final treci competiția pe <b>Încheiată</b>.</li>
         </ul>
       </Topic>

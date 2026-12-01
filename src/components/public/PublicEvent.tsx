@@ -4,7 +4,7 @@ import { ArrowLeft, Award, BookOpen, CalendarDays, Download, FileText, MapPin, M
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
+import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore } from "@/lib/labels";
 import { categoryKey, categoryLabel } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
@@ -133,8 +133,7 @@ function pdfInput(data: PublicData, e: Entry) {
     seats: data.seats,
     entry: e,
     scores: data.scores.filter((s) => s.entry_id === e.id),
-    place: e.computed_place ?? null,
-    label: e.placement_label ?? null,
+    ...diplomaRank(data.competition, e),
   };
 }
 

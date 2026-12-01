@@ -197,9 +197,15 @@ function palette(tier: Tier, accent: [number, number, number]) {
   };
 }
 
+const labelPlace = (label: string | null) => {
+  const m = /^\s*locul\s+(iii|ii|i|[1-3])\b/i.exec(label ?? "");
+  return m ? ({ i: 1, ii: 2, iii: 3 } as Record<string, number>)[m[1].toLowerCase()] ?? Number(m[1]) : null;
+};
+
 function tierOf(place: number | null, label: string | null, award?: string): Tier {
   const l = (label ?? "").toLowerCase();
   if (award) return "gold";
+  place ??= labelPlace(label);
   if (place === 1 || /aur|gold|platin|mare premiu|grand/.test(l)) return "gold";
   if (place === 2 || /argint|silver/.test(l)) return "silver";
   if (place === 3 || /bronz|bronze/.test(l)) return "bronze";
@@ -530,8 +536,41 @@ async function diplomaArt(a: Art) {
   return { img: cv.toDataURL("image/jpeg", 0.9), pal };
 }
 
-export async function downloadCertificate(p: PdfInput & { awardName?: string }) {
+export type CertificateInput = PdfInput & { awardName?: string };
+
+/** La clasarea pe praguri, diploma arată calificativul (ex. „Locul II”), nu poziția din clasament. */
+export const diplomaRank = (c: Pick<Partial<Competition>, "placement_mode">, e: Entry) =>
+  c.placement_mode === "thresholds" && e.placement_label
+    ? { place: null, label: e.placement_label }
+    : { place: e.computed_place ?? null, label: e.placement_label ?? null };
+type ImageCache = Map<string, Promise<unknown>>;
+
+const cached = <T,>(cache: ImageCache | undefined, key: string, make: () => Promise<T>): Promise<T> => {
+  if (!cache) return make();
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key) as Promise<T>;
+};
+
+export async function downloadCertificate(p: CertificateInput) {
   const doc = await newDoc("l");
+  await drawCertificate(doc, p);
+  doc.save(`diploma-${p.entry.start_number ?? ""}-${fileName(p.entry.entry_name)}.pdf`);
+}
+
+/** Un singur PDF cu câte o diplomă pe pagină, pentru printare. */
+export async function downloadCertificates(list: CertificateInput[], name: string, onProgress?: (done: number, total: number) => void) {
+  const doc = await newDoc("l");
+  const cache: ImageCache = new Map();
+  for (let i = 0; i < list.length; i++) {
+    if (i > 0) doc.addPage("a4", "l");
+    await drawCertificate(doc, list[i], cache);
+    onProgress?.(i + 1, list.length);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  doc.save(`diplome-${fileName(name)}.pdf`);
+}
+
+async function drawCertificate(doc: JsPDF, p: CertificateInput, cache?: ImageCache) {
   const { entry, competition: c } = p;
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
@@ -545,18 +584,22 @@ export async function downloadCertificate(p: PdfInput & { awardName?: string }) 
   while (doc.getTextWidth(achievement) > 170 && achSize > 10) doc.setFontSize(--achSize);
   const ribbonW = Math.max(70, doc.getTextWidth(achievement) + 26);
 
-  const sealBig = p.awardName ? "★" : p.place ? String(p.place) : p.label && p.label.length <= 7 ? p.label.toUpperCase() : "★";
-  const sealSmall = p.awardName ? "PREMIU" : p.place ? "LOCUL" : p.label ? "DISTINCȚIE" : "PARTICIPARE";
-  const art = await diplomaArt({
-    W,
-    H,
-    tier,
-    accent,
-    title: { cy: 50, size: 24 },
-    ribbon: { cy: 121, w: ribbonW, h: 12 },
-    seal: { cx: W / 2, cy: 160, r: 15.5, small: sealSmall, big: sealBig },
-  });
-  doc.addImage(art.img, "JPEG", 0, 0, W, H);
+  const roman = !p.place && labelPlace(p.label) ? /^\s*locul\s+(\S+)/i.exec(p.label!)![1].toUpperCase() : null;
+  const sealBig = p.awardName ? "★" : p.place ? String(p.place) : roman ?? (p.label && p.label.length <= 7 ? p.label.toUpperCase() : "★");
+  const sealSmall = p.awardName ? "PREMIU" : p.place || roman ? "LOCUL" : p.label ? "DISTINCȚIE" : "PARTICIPARE";
+  const artKey = JSON.stringify(["art", tier, accent, ribbonW, sealSmall, sealBig]);
+  const art = await cached(cache, artKey, () =>
+    diplomaArt({
+      W,
+      H,
+      tier,
+      accent,
+      title: { cy: 50, size: 24 },
+      ribbon: { cy: 121, w: ribbonW, h: 12 },
+      seal: { cx: W / 2, cy: 160, r: 15.5, small: sealSmall, big: sealBig },
+    }),
+  );
+  doc.addImage(art.img, "JPEG", 0, 0, W, H, artKey);
 
   const ink = art.pal.ink;
   const dark: [number, number, number] = [26, 28, 48];
@@ -613,8 +656,9 @@ export async function downloadCertificate(p: PdfInput & { awardName?: string }) 
   const right = judges.slice(left.length);
   const slot = async (j: PublicSeat, x: number, cw: number) => {
     if (j.signature_svg) {
-      const png = await svgToPng(j.signature_svg);
-      if (png) doc.addImage(png, "PNG", x + cw / 2 - 18, 158, 36, 12);
+      const svg = j.signature_svg;
+      const png = await cached(cache, `sig:${j.id}`, () => svgToPng(svg));
+      if (png) doc.addImage(png, "PNG", x + cw / 2 - 18, 158, 36, 12, `sig:${j.id}`);
     }
     doc.setDrawColor(...ink);
     doc.setLineWidth(0.3);
@@ -640,6 +684,4 @@ export async function downloadCertificate(p: PdfInput & { awardName?: string }) 
   doc.setFontSize(6.5);
   doc.setTextColor(150, 145, 130);
   doc.text(`ScoreStage · ${window.location.host}`, W / 2, H - 16.5, { align: "center" });
-
-  doc.save(`diploma-${entry.start_number ?? ""}-${fileName(entry.entry_name)}.pdf`);
 }
