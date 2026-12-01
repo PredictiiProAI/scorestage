@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Maximize, Trophy } from "lucide-react";
+import { PodiumIllustration, StageIllustration } from "../DanceIcons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members, membersShort } from "@/lib/labels";
@@ -113,7 +114,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                 <div className="mt-3 text-base font-medium uppercase tracking-widest sm:text-2xl text-[var(--accent)] [filter:brightness(1.5)]">{ENTRY_STATUS_LABEL[active.status]}</div>
               </div>
             ) : (
-              <div className="mt-5 text-3xl font-bold text-slate-500 sm:mt-8 sm:text-5xl">Pauză — revenim în curând</div>
+              <div className="mt-5 flex items-center gap-5 sm:mt-8 sm:gap-8"><StageIllustration className="w-28 shrink-0 sm:w-56" /><div className="text-3xl font-bold text-slate-500 sm:text-5xl">Pauză — revenim în curând</div></div>
             )}
           </div>
           {upcoming.length > 0 && (
@@ -162,7 +163,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
             </div>
           ) : (
             <div className="m-auto flex flex-col items-center gap-5 text-center">
-              <Trophy className="size-16 text-amber-300/60 sm:size-24 drop-shadow-[0_0_30px_rgb(251_191_36/0.5)]" />
+              <PodiumIllustration className="w-40 opacity-90 sm:w-64" />
               <div className="text-xl font-semibold text-slate-400 sm:text-3xl">Rezultatele vor fi afișate după publicare.</div>
             </div>
           )}

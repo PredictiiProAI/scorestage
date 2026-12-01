@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, CalendarDays, Gavel, MapPin, MonitorPlay, Plus, Radio, Settings, Sparkles, Trophy, Tv, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, MapPin, MonitorPlay, Plus, Radio, Settings, Sparkles, Trophy, Tv } from "lucide-react";
+import { GroupIcon, ScorePaddleIcon } from "./DanceIcons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { publicGet } from "@/lib/client/api";
@@ -9,7 +10,7 @@ import type { Competition } from "@/lib/types";
 import { Badge, LiveBadge, Spinner, TopBar } from "./ui";
 
 const TILES = [
-  { href: "/judge", label: "Juriu", desc: "Tabletă de jurizare tactilă: check-in, note pe criterii, departajări — merge și offline.", icon: Gavel, glow: "#a78bfa" },
+  { href: "/judge", label: "Juriu", desc: "Tabletă de jurizare tactilă: check-in, note pe criterii, departajări — merge și offline.", icon: ScorePaddleIcon, glow: "#a78bfa" },
   { href: "/desk", label: "Masa tehnică", desc: "Consola regizorului: intrarea pe scenă, progresul juriului, alerte și publicare.", icon: MonitorPlay, glow: "#22d3ee" },
   { href: "/admin", label: "Administrare", desc: "Competiții, regulamente, criterii, praguri, premii și participanți.", icon: Settings, glow: "#f0abfc" },
 ];
@@ -128,7 +129,7 @@ export function Hub() {
                         <img src={c.logo_url} alt="" className="size-12 rounded-xl bg-white/90 object-contain p-1" />
                       ) : (
                         <span className="flex size-12 items-center justify-center rounded-xl ring-1 ring-white/10" style={{ background: `${c.accent_color}33` }}>
-                          <Users className="size-6 text-white/80" />
+                          <GroupIcon className="size-6 text-white/80" />
                         </span>
                       )}
                       <div className="min-w-0 flex-1">

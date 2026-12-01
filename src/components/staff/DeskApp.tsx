@@ -2,7 +2,8 @@
 
 import { PublicQrButton } from "../PublicQr";
 import { MembersLink } from "../MembersLink";
-import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Users, Vote, Wifi } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Trophy, Unlock, Vote, Wifi } from "lucide-react";
+import { ScorePaddleIcon } from "../DanceIcons";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
 import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, clubCoach, fmtScore, members } from "@/lib/labels";
@@ -105,7 +106,7 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
         onChange={setTab}
         tabs={[
           { id: "floor", label: "Scenă", icon: <Play className="size-4" /> },
-          { id: "judges", label: `Juriu${pending ? ` (${pending})` : ""}`, icon: <Users className="size-4" /> },
+          { id: "judges", label: `Juriu${pending ? ` (${pending})` : ""}`, icon: <ScorePaddleIcon className="size-4" /> },
           { id: "results", label: "Rezultate & publicare", icon: <Trophy className="size-4" /> },
           { id: "ties", label: "Departajări", icon: <Vote className="size-4" /> },
           { id: "alerts", label: `Alerte${bundle.alerts.length ? ` (${bundle.alerts.length})` : ""}`, icon: <Bell className="size-4" /> },

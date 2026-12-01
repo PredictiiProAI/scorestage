@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Whistle, Wifi } from "lucide-react";
+import { FormatIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -126,7 +127,7 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
                 {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {categoryLabel(categoryKey(e)).split(" · ").map((t, i) => (
-                    <span key={i} className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset", ["bg-sky-500/10 text-sky-300 ring-sky-400/25", "bg-amber-500/10 text-amber-300 ring-amber-400/25", "bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/25"][i % 3])}>{t}</span>
+                    <span key={i} className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset", ["bg-sky-500/10 text-sky-300 ring-sky-400/25", "bg-amber-500/10 text-amber-300 ring-amber-400/25", "bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/25"][i % 3], i === 2 && "inline-flex items-center gap-1")}>{i === 2 && <FormatIcon format={e.format} count={e.participants.length} className="size-3.5" />}{t}</span>
                   ))}
                   {pub && e.final_score != null && <span className="tabular ml-auto rounded-full bg-white/[0.07] px-2.5 py-0.5 text-sm font-bold text-white">{fmtScore(e.final_score, 3)}</span>}
                 </div>

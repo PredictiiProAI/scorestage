@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, UserRound, Users } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { FormatIcon } from "./DanceIcons";
 import { useEffect, useState } from "react";
 import { members, membersShort } from "@/lib/labels";
 import type { Entry } from "@/lib/types";
@@ -98,7 +99,7 @@ export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: bo
   const modal = many && (
     <Modal sheet dismissable open={open} onClose={() => setOpen(false)} title={<span className="flex items-center gap-2"><span className="tabular rounded-lg bg-violet-500/15 px-2 py-0.5 text-base font-black text-violet-300">#{entry.start_number ?? "—"}</span><span className="min-w-0 break-words">{entry.entry_name}</span></span>}>
       <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30"><Users className="size-3.5" />{list.length} sportivi</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30"><FormatIcon format={entry.format} count={list.length} className="size-3.5" />{list.length} sportivi</span>
         {entry.club_name && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-slate-300">{entry.club_name}</span>}
         {entry.coach_name && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-slate-300">Antrenor: {entry.coach_name}</span>}
       </div>
@@ -123,10 +124,9 @@ export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: bo
       </>
     );
   }
-  const Icon = list.length > 1 ? Users : UserRound;
   return (
     <div className="mt-1.5 flex items-center gap-2">
-      <Icon className="size-4 shrink-0 text-violet-400" />
+      <FormatIcon format={entry.format} count={list.length} className="size-4 shrink-0 text-violet-400" />
       {many ? (
         <>
           <div className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-slate-100">{membersShort(entry, 2)}</div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { PublicQrButton } from "../PublicQr";
-import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2, Users } from "lucide-react";
+import { Award, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2 } from "lucide-react";
+import { ScorePaddleIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useState } from "react";
 import { staffApi } from "@/lib/client/api";
@@ -135,7 +136,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
           { id: "criteria", label: `Criterii (${bundle.criteria.length})`, icon: <Ruler className="size-4" /> },
           { id: "thresholds", label: "Clasare", icon: <ListOrdered className="size-4" /> },
           { id: "awards", label: `Premii speciale (${bundle.awards.length})`, icon: <Award className="size-4" /> },
-          { id: "judges", label: "Juriu", icon: <Users className="size-4" /> },
+          { id: "judges", label: "Juriu", icon: <ScorePaddleIcon className="size-4" /> },
           { id: "entries", label: `Participanți (${bundle.entries.length})`, icon: <ClipboardList className="size-4" /> },
         ]}
       />
