@@ -41,7 +41,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
   const c = data.competition;
   const idx = data.entries.findIndex((e) => e.id === c.active_entry_id);
   const active = idx >= 0 ? data.entries[idx] : null;
-  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? 3 : 5);
+  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? 2 : 5);
   const panel = panels.length ? panels[slide % panels.length] : null;
 
   const goBack = () => {
