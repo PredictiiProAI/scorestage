@@ -3,12 +3,13 @@ import { requireStaff } from "@/lib/server/auth";
 import { HttpError, handle } from "@/lib/server/db";
 import type { RulebookExtraction } from "@/lib/rulebook";
 import { cleanText } from "@/lib/scoring";
+import { savePendingRulebook } from "@/lib/server/rulebookStore";
+import { FALLBACK_MODELS, aiError, friendlyAiError, isModelMissing } from "@/lib/server/gemini";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
 const MAX_DISCOVERED = 5;
 
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
@@ -144,29 +145,6 @@ function normalize(raw: Record<string, unknown>): RulebookExtraction {
   };
 }
 
-function aiError(e: unknown): { status: number; message: string } {
-  const err = e as { status?: number; message?: string };
-  let message = String(err?.message ?? e);
-  try {
-    const j = JSON.parse(message.slice(message.indexOf("{")));
-    message = j?.error?.message ?? message;
-  } catch {}
-  return { status: Number(err?.status) || 0, message: message.replace(/key=[^&\s]+/gi, "key=***").slice(0, 300) };
-}
-
-function friendlyAiError(status: number, message: string) {
-  if (/api key|API_KEY_INVALID|permission|unauthori[sz]ed/i.test(message) || status === 401 || status === 403)
-    return "Cheia GEMINI_API_KEY nu este validă sau nu are acces la Gemini API. Verifică cheia în Google AI Studio și în Vercel.";
-  if (status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(message))
-    return "Limita de utilizare Gemini a fost atinsă (cotă). Verifică planul în Google AI Studio sau încearcă mai târziu.";
-  if (/location|region|not supported/i.test(message)) return "Gemini API nu este disponibil în regiunea serverului.";
-  return `Serviciul AI nu a putut analiza documentul (${status || "rețea"}): ${message}`;
-}
-
-function isModelMissing(status: number, message: string) {
-  return status === 404 || /not found|not supported for generatecontent|is not available|no longer available|unknown model|unsupported model/i.test(message);
-}
-
 async function generate(ai: GoogleGenAI, model: string, parts: Part[]): Promise<string | undefined> {
   const ask = (strict: boolean) =>
     ai.models.generateContent({
@@ -251,6 +229,7 @@ export async function POST(req: Request) {
     const file = form.get("file");
     const pasted = str(form.get("text"));
     const parts: Part[] = [{ text: PROMPT }];
+    let doc: { data: Buffer; mime: string } | null = null;
 
     if (file instanceof File && file.size > 0) {
       if (file.size > MAX_BYTES) throw new HttpError(413, "Fișierul depășește 10 MB.");
@@ -258,19 +237,23 @@ export async function POST(req: Request) {
       const buf = Buffer.from(await file.arrayBuffer());
       if (name.endsWith(".pdf") || file.type === "application/pdf") {
         parts.push({ inlineData: { mimeType: "application/pdf", data: buf.toString("base64") } });
+        doc = { data: buf, mime: "application/pdf" };
       } else if (name.endsWith(".docx")) {
         const mammoth = await import("mammoth");
         const { value } = await mammoth.extractRawText({ buffer: buf });
         if (!value.trim()) throw new HttpError(422, "Documentul Word nu conține text.");
         parts.push({ text: `REGULAMENT:\n${value}` });
+        doc = { data: Buffer.from(value, "utf8"), mime: "text/plain" };
       } else if (name.endsWith(".txt") || file.type.startsWith("text/")) {
         parts.push({ text: `REGULAMENT:\n${buf.toString("utf8")}` });
+        doc = { data: buf, mime: "text/plain" };
       } else {
         throw new HttpError(415, "Format neacceptat. Folosește .pdf, .docx sau .txt.");
       }
     } else if (pasted) {
       if (pasted.length > 500_000) throw new HttpError(413, "Textul este prea lung.");
       parts.push({ text: `REGULAMENT:\n${pasted}` });
+      doc = { data: Buffer.from(pasted, "utf8"), mime: "text/plain" };
     } else {
       throw new HttpError(400, "Încarcă un fișier sau lipește textul regulamentului.");
     }
@@ -282,6 +265,7 @@ export async function POST(req: Request) {
     } catch {
       throw new HttpError(502, "Răspunsul AI nu a fost un JSON valid. Încearcă din nou.");
     }
-    return { extraction: normalize(raw), model };
+    const docKey = doc ? await savePendingRulebook(doc.data, doc.mime).catch(() => null) : null;
+    return { extraction: normalize(raw), model, docKey };
   });
 }

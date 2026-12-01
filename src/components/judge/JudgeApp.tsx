@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, judgeApi, judgeSession, type JudgeSession } from "@/lib/client/api";
 import { later, useLiveRefresh, useOnline } from "@/lib/client/live";
 import type { Competition, Criterion, Entry, JudgeSeat } from "@/lib/types";
+import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
 import { SignaturePad } from "../SignaturePad";
 import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner, ThemeToggle, confirmDialog } from "../ui";
@@ -109,6 +110,7 @@ export function JudgeApp() {
         {online ? (realtime ? <LiveDot /> : <Wifi className="size-3.5" />) : <WifiOff className="size-3.5" />}
         {online ? (realtime ? "Live" : "Conectat") : "Offline"}
       </span>
+      <AssistantButton mode="judge" />
       <GuideButton parts={["juriu", "departajare"]} title="Ghidul juriului" />
       <ThemeToggle />
       <Button variant="ghost" size="sm" onClick={logout} aria-label="Ieșire">

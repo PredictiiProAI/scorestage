@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
 import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry, EntryStatus, Visibility } from "@/lib/types";
+import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
 import { LogoutButton, StaffGate } from "../StaffGate";
 import { Badge, Button, Card, Input, LiveBadge, LiveDot, Modal, Notice, Segmented, Spinner, Tabs, TopBar, ask, confirmDialog, cx } from "../ui";
@@ -42,6 +43,7 @@ function Desk({ initial, logout }: { initial: string | null; logout: () => void 
         <span className={cx("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1", connected ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30" : "bg-white/[0.05] text-slate-400 ring-white/10")}>
           {connected ? <LiveDot /> : <Wifi className="size-3.5" />} {connected ? "Realtime" : "Polling"}
         </span>
+        <AssistantButton mode="staff" competitionId={cid} />
         <GuideButton parts={["masa", "departajare", "juriu", "admin"]} />
         <LogoutButton onClick={logout} />
       </TopBar>

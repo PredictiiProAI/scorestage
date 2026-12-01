@@ -6,6 +6,7 @@ import { useState } from "react";
 import { staffApi } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, fmtDate } from "@/lib/labels";
 import type { CompetitionBundle } from "@/lib/types";
+import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
 import { LogoutButton, StaffGate, type StaffInfo } from "../StaffGate";
 import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, confirmDialog, cx } from "../ui";
@@ -51,6 +52,7 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
       <TopBar crumb="Administrare">
         <Badge className={isSuper ? "bg-violet-500/15 text-violet-200 ring-violet-400/30" : "bg-cyan-500/15 text-cyan-200 ring-cyan-400/30"}>{isSuper ? "Super admin" : "Organizator"}</Badge>
         <Link href="/desk"><Button size="sm" variant="secondary"><MonitorPlay className="size-4" /> Masa tehnică</Button></Link>
+        <AssistantButton mode="staff" competitionId={cid} />
         <GuideButton parts={["admin", "masa", "juriu", "departajare"]} />
         <LogoutButton onClick={logout} />
       </TopBar>

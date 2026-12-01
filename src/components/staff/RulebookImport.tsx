@@ -22,6 +22,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState("");
   const [x, setX] = useState<RulebookExtraction | null>(null);
+  const [docKey, setDocKey] = useState<string | null>(null);
   const [apply, setApply] = useState({ settings: true, criteria: true, thresholds: true, awards: true });
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +60,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
       if (!res.ok) throw new Error(data.error ?? `Eroare ${res.status}`);
       const ex = data.extraction as RulebookExtraction;
       setX(ex);
+      setDocKey(typeof data.docKey === "string" ? data.docKey : null);
       setApply({ settings: true, criteria: ex.criteria.length > 0, thresholds: ex.placement_thresholds.length > 0, awards: ex.special_awards.length > 0 });
       setStep("review");
     } catch (e) {
@@ -85,6 +87,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
       if (apply.criteria) await staffApi("saveCriteria", { competitionId: id, criteria: x.criteria });
       if (apply.thresholds) await staffApi("saveThresholds", { competitionId: id, thresholds: x.placement_thresholds });
       if (apply.awards && x.special_awards.length) await staffApi("saveAwards", { competitionId: id, awards: [...(bundle?.awards ?? []), ...x.special_awards] });
+      if (docKey) await staffApi("attachRulebook", { competitionId: id, docKey }).catch(() => null);
       toast.success("Regulamentul a fost aplicat în competiție");
       setOpen(false);
       reset();
@@ -134,7 +137,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={10} placeholder="Lipește aici textul regulamentului sau al ghidului de jurizare…" className="w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-slate-100 outline-none transition focus:border-violet-400/60 focus:ring-4 focus:ring-violet-500/15" />
             )}
             {error && <Notice kind="error">{error}</Notice>}
-            <p className="text-xs text-slate-500">Nimic nu se salvează automat: vei verifica și edita tot ce a extras AI-ul înainte de aplicare.</p>
+            <p className="text-xs text-slate-500">Nimic nu se salvează automat: vei verifica și edita tot ce a extras AI-ul înainte de aplicare. La aplicare, documentul se păstrează pentru Asistentul AI.</p>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={close}>Anulează</Button>
               <Button onClick={analyze} disabled={mode === "file" ? !file : text.trim().length < 20}><Sparkles className="size-4" /> Analizează</Button>

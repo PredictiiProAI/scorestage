@@ -77,6 +77,9 @@ export function JudgeGuide() {
           <li>Dacă masa a închis notarea („Intrarea este închisă”), nu se mai pot trimite note la acel participant.</li>
         </ul>
       </Topic>
+      <Topic title="Asistent AI">
+        <p>Butonul <b>Asistent</b> din bara de sus răspunde imediat la întrebări („nu pot trimite nota”, „ce înseamnă criteriul X?”). Știe ghidul, regulamentul organizatorului, criteriile și starea locului tău.</p>
+      </Topic>
       <Topic title="Votul de departajare">
         <p>Când masa tehnică deschide un vot, pe tabletă apare <b>Departajare — vot juriu</b> cu participanții la egalitate. Alegi <b>unul singur</b>, cel pe care îl consideri mai bun. Votul se dă o singură dată. Regulile complete sunt la <a href="#departajare" className="underline">Departajare</a>.</p>
       </Topic>
@@ -142,6 +145,9 @@ export function DeskGuide() {
           <li>Status participant: Pe scenă, Încheiat, Amânat, Absent (DNS), Reevoluare (alegi <b>Păstrează notele</b> sau <b>Șterge notele</b>).</li>
           <li><b>Alerte de la juriu</b>: intrare greșită semnalată de jurați; le marchezi „Rezolvat”.</li>
         </ul>
+      </Topic>
+      <Topic title="Asistent AI (când te-ai blocat)">
+        <p>Butonul <b>Asistent</b> din bara de sus răspunde imediat, cu pași exacți. Vede ghidul, regulamentul importat, participanții, setările și starea live (cine e pe scenă, cine n-a notat, alerte, egalități, premii).</p>
       </Topic>
       <Topic title="Rezultate și publicare">
         <ul>

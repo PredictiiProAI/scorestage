@@ -1,6 +1,7 @@
 import { db, fetchAll, handle, HttpError, must } from "@/lib/server/db";
 import { assertCompetition, requireStaff, requireSuper, type Staff } from "@/lib/server/auth";
 import { loadBundle, loadCompetition, randomCode, randomPin, recompute } from "@/lib/server/data";
+import { attachRulebook } from "@/lib/server/rulebookStore";
 import { createSampleCompetition, ensureSeats, loadSampleInto } from "@/lib/server/sample";
 import { judgeTotal, round } from "@/lib/scoring";
 import type { Criterion, Entry, EntryStatus, Visibility } from "@/lib/types";
@@ -531,6 +532,9 @@ async function act(staff: Staff, b: Body) {
       return { ok: true };
     }
 
+    case "attachRulebook": {
+      return { ok: await attachRulebook(cid(), str(b.docKey)) };
+    }
     case "recompute": {
       await recompute(cid());
       return { ok: true };
