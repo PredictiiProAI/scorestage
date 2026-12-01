@@ -65,7 +65,8 @@ export function PublicEvent({ slug }: { slug: string }) {
               <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
               <div className="min-w-0">
                 <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
-                <div className="text-sm text-slate-400">{[clubCoach(active), categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
+                {clubCoach(active) && <div className="text-sm text-slate-400">{clubCoach(active)}</div>}
+                <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
               </div>
             </div>
           </div>
@@ -112,7 +113,8 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
               <span className="tabular w-12 text-right font-semibold text-slate-400">#{e.start_number ?? "—"}</span>
               <div className="min-w-0 flex-1">
                 <div className="line-clamp-2 break-words">{e.entry_name}</div>
-                <div className="line-clamp-2 text-xs text-slate-500">{[clubCoach(e), categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
+                {clubCoach(e) && <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>}
+                <div className="text-xs font-medium text-slate-400">{categoryLabel(categoryKey(e))}</div>
               </div>
               {pub && e.final_score != null && <span className="tabular text-sm font-semibold">{fmtScore(e.final_score, 3)}</span>}
               <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>

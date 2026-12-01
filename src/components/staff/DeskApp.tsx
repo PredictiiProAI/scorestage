@@ -161,7 +161,8 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                 <div className="min-w-0 flex-1">
                   <div className="break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl">{active.entry_name}</div>
                   {active.participants.length > 1 && <div className="truncate text-sm text-slate-300">{active.participants.join(", ")}</div>}
-                  <div className="mt-1 text-sm text-slate-400">{[clubCoach(active), categoryLabel(categoryKey(active))].filter(Boolean).join(" · ")}</div>
+                  {clubCoach(active) && <div className="mt-1 text-sm text-slate-400">{clubCoach(active)}</div>}
+                  <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
                 </div>
                 <Badge className={ENTRY_STATUS_COLOR[active.status]}>{ENTRY_STATUS_LABEL[active.status]}</Badge>
               </div>
@@ -255,7 +256,8 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                   <span className="tabular w-10 shrink-0 text-slate-400 sm:w-12">#{e.start_number ?? "—"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-2 break-words">{e.entry_name}</div>
-                    <div className="line-clamp-2 text-xs text-slate-500">{[clubCoach(e), categoryLabel(categoryKey(e))].filter(Boolean).join(" · ")}</div>
+                    {clubCoach(e) && <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>}
+                    <div className="text-xs font-medium text-slate-400">{categoryLabel(categoryKey(e))}</div>
                   </div>
                   {!!r?.count && <span className="tabular shrink-0 text-right text-xs">{`${fmtScore(r.final, 2)} (${r.count})`}</span>}
                   <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>
