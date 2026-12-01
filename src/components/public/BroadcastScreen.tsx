@@ -116,7 +116,10 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                 {upcoming.map((e, i) => (
                   <li key={e.id} className={cx("reveal flex items-center gap-3 text-lg sm:gap-5 sm:text-3xl", i === 0 ? "font-bold text-white" : "text-slate-400")} style={{ ["--d" as string]: `${i * 90}ms` }}>
                     <span className={cx("tabular w-20 shrink-0 rounded-xl py-1 text-center sm:w-28", i === 0 ? "bg-white/10 ring-1 ring-[var(--accent)]" : "")}>#{e.start_number ?? "—"}</span>
-                    <span className="min-w-0 flex-1 truncate">{e.entry_name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{e.entry_name}</span>
+                      {clubCoach(e) && <span className="block truncate text-sm font-normal text-slate-500 sm:hidden">{clubCoach(e)}</span>}
+                    </span>
                     <span className="hidden max-w-[45%] truncate text-2xl text-slate-500 sm:inline">{clubCoach(e)}</span>
                   </li>
                 ))}
