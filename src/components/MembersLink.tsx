@@ -4,7 +4,19 @@ import { ChevronRight, UserRound, Users } from "lucide-react";
 import { useState } from "react";
 import { members, membersShort } from "@/lib/labels";
 import type { Entry } from "@/lib/types";
-import { Modal } from "./ui";
+import { Modal, cx } from "./ui";
+
+export function Marquee({ items, className }: { items: string[]; className?: string }) {
+  const text = items.map((p, i) => `${i + 1}. ${p}`).join("   •   ");
+  return (
+    <div className={cx("marquee", className)} aria-label={items.join(", ")}>
+      <div className="marquee-track" style={{ ["--dur" as string]: `${Math.max(10, Math.round(text.length / 5))}s` }}>
+        <span>{text}</span>
+        <span aria-hidden>{text}</span>
+      </div>
+    </div>
+  );
+}
 
 export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -41,16 +53,18 @@ export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: bo
   }
   const Icon = list.length > 1 ? Users : UserRound;
   return (
-    <div className="mt-1.5 flex items-start gap-2">
-      <Icon className="mt-0.5 size-4 shrink-0 text-violet-400" />
-      <div className="min-w-0 text-[15px] font-semibold leading-snug text-slate-100">
-        {many ? list.slice(0, 2).join(", ") : list.join(", ")}
-        {many && (
-          <button type="button" onClick={() => setOpen(true)} className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-violet-500/15 px-2 py-0.5 align-middle text-xs font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30 hover:bg-violet-500/25">
-            +{list.length - 2} sportivi <ChevronRight className="size-3" />
+    <div className="mt-1.5 flex items-center gap-2">
+      <Icon className="size-4 shrink-0 text-violet-400" />
+      {many ? (
+        <>
+          <Marquee items={list} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-100" />
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30 hover:bg-violet-500/25">
+            {list.length} sportivi <ChevronRight className="size-3" />
           </button>
-        )}
-      </div>
+        </>
+      ) : (
+        <div className="min-w-0 text-[15px] font-semibold leading-snug text-slate-100">{list.join(", ")}</div>
+      )}
       {modal}
     </div>
   );
