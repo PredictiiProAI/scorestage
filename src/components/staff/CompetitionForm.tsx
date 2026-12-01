@@ -2,6 +2,7 @@
 
 import { Save } from "lucide-react";
 import { useState } from "react";
+import { DateInput } from "../DateInput";
 import { staffApi } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, FORMULA_LABEL, PLACEMENT_LABEL } from "@/lib/labels";
 import type { Competition, Criterion, PlacementMode, ScoringFormula } from "@/lib/types";
@@ -57,7 +58,7 @@ export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?:
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <Field label="Nume competiție *"><Input value={f.name} onChange={set("name")} placeholder="Ex.: Cupa Națională de Dans 2026" /></Field>
         <Field label="Slug (adresă publică)" hint="Gol = generat din nume"><Input value={f.slug} onChange={set("slug")} placeholder="cupa-nationala-2026" /></Field>
-        <Field label="Data"><Input type="date" value={f.event_date ?? ""} onChange={set("event_date")} /></Field>
+        <Field label="Data"><DateInput value={f.event_date ?? ""} onChange={(v) => setF({ ...f, event_date: v })} /></Field>
         <Field label="Locație"><Input value={f.location ?? ""} onChange={set("location")} /></Field>
         <Field label="URL logo"><Input value={f.logo_url ?? ""} onChange={set("logo_url")} placeholder="https://…" /></Field>
         <Field label="Culoare accent">

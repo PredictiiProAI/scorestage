@@ -70,7 +70,7 @@ export function AssistantButton({ mode, competitionId }: { mode: "staff" | "judg
         <Bot className="size-4" /> <span className="hidden sm:inline">Asistent</span>
       </Button>
       {open && (
-        <div className="glass fixed bottom-3 right-3 z-[60] flex h-[min(640px,85dvh)] w-[min(440px,calc(100vw-1.5rem))] flex-col border-white/15 bg-panel/95 shadow-[0_30px_100px_-20px_var(--accent)]" role="dialog" aria-label="Asistent AI">
+        <div style={{ background: "var(--color-panel)" }} className="glass fixed bottom-3 right-3 z-[60] flex h-[min(640px,85dvh)] w-[min(440px,calc(100vw-1.5rem))] flex-col border-white/15 bg-panel/95 shadow-[0_30px_100px_-20px_var(--accent)]" role="dialog" aria-label="Asistent AI">
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
             <Bot className="size-5 text-[var(--accent)]" />
             <div className="min-w-0 flex-1">

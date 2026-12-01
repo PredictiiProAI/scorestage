@@ -132,7 +132,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm [animation:enter_.2s_ease_both]" role="dialog" aria-modal="true">
-      <div className={cx("glass enter max-h-[92vh] w-full overflow-y-auto border-white/15 bg-panel/90 p-5 shadow-[0_40px_120px_-30px_var(--accent)]", wide ? "max-w-4xl" : "max-w-lg")}>
+      <div style={{ background: "var(--color-panel)" }} className={cx("glass enter max-h-[92vh] w-full overflow-y-auto border-white/15 p-5 shadow-[0_40px_120px_-30px_var(--accent)]", wide ? "max-w-4xl" : "max-w-lg")}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
           {onClose && (

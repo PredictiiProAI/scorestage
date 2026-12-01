@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, ClipboardPaste, FileText, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
+import { DateInput } from "../DateInput";
 import { useRef, useState, type ReactNode } from "react";
 import { staffApi, staffCode } from "@/lib/client/api";
 import { FORMULA_LABEL, PLACEMENT_LABEL } from "@/lib/labels";
@@ -170,7 +171,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
             <Section title={isNew ? "Setări competiție (competiție nouă)" : "Actualizează setările"} checked={apply.settings} onCheck={(v) => setApply({ ...apply, settings: v })} locked={isNew}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Nume"><Input value={x.competition.name ?? ""} onChange={(e) => setComp({ name: e.target.value })} /></Field>
-                <Field label="Dată"><Input type="date" value={x.competition.event_date ?? ""} onChange={(e) => setComp({ event_date: e.target.value || undefined })} /></Field>
+                <Field label="Dată"><DateInput value={x.competition.event_date ?? ""} onChange={(v) => setComp({ event_date: v || undefined })} /></Field>
                 <Field label="Locație"><Input value={x.competition.location ?? ""} onChange={(e) => setComp({ location: e.target.value || undefined })} /></Field>
                 <Field label="Număr jurați"><Input type="number" min={1} max={50} value={x.competition.num_judges ?? ""} onChange={(e) => setComp({ num_judges: e.target.value ? Number(e.target.value) : undefined })} /></Field>
                 <Field label="Formulă">
