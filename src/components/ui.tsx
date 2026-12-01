@@ -2,7 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, Info, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -128,20 +128,51 @@ export function Segmented<T extends string>({ options, value, onChange, size = "
   );
 }
 
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose?: () => void; title: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, wide, dismissable }: { open: boolean; onClose?: () => void; title: ReactNode; children: ReactNode; wide?: boolean; dismissable?: boolean }) {
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  const closable = !!onClose;
+  useEffect(() => {
+    if (!open || !closable) return;
+    const key = Math.random().toString(36).slice(2);
+    history.pushState({ ...history.state, ssModal: key }, "");
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      closeRef.current?.();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current?.();
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("keydown", onKey);
+      if (!popped && history.state?.ssModal === key) history.back();
+    };
+  }, [open, closable]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm [animation:enter_.2s_ease_both]" role="dialog" aria-modal="true">
-      <div style={{ background: "var(--color-panel)" }} className={cx("glass enter max-h-[92vh] w-full overflow-y-auto border-white/15 p-5 shadow-[0_40px_120px_-30px_var(--accent)]", wide ? "max-w-4xl" : "max-w-lg")}>
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+    <div
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/60 backdrop-blur-sm [animation:enter_.2s_ease_both] sm:items-center sm:p-3"
+      role="dialog"
+      aria-modal="true"
+      onClick={dismissable ? (e) => e.target === e.currentTarget && onClose?.() : undefined}
+    >
+      <div
+        style={{ background: "var(--color-panel)" }}
+        className={cx("glass enter flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border-white/15 shadow-[0_40px_120px_-30px_var(--accent)] sm:h-auto sm:max-h-[92vh] sm:rounded-2xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+          <h3 className="min-w-0 text-lg font-semibold tracking-tight">{title}</h3>
           {onClose && (
-            <button onClick={onClose} className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white" aria-label="Închide">
-              <X className="size-5" />
+            <button onClick={onClose} className="-mr-1 flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="Închide">
+              <X className="size-5" /> <span className="sm:hidden">Închide</span>
             </button>
           )}
         </div>
-        {children}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">{children}</div>
       </div>
     </div>
   );

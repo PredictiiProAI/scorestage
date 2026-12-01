@@ -20,7 +20,7 @@ export function GuideButton({ parts, title = "Ghid de utilizare" }: { parts: Par
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)} title={title} aria-label={title}>
         <BookOpen className="size-4" /> <span className="hidden sm:inline">Ghid</span>
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title={title} wide>
+      <Modal open={open} onClose={() => setOpen(false)} title={title} wide dismissable>
         <div className="flex flex-col gap-4">
           {parts.length > 1 && (
             <nav className="flex flex-wrap gap-2">

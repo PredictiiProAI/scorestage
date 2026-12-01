@@ -235,7 +235,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
               ))}
             </Section>
 
-            <div className="sticky bottom-0 -mx-1 flex flex-wrap justify-end gap-2 border-t border-white/10 bg-panel/90 px-1 pt-3 backdrop-blur">
+            <div className="sticky bottom-0 -mx-1 flex flex-wrap justify-end gap-2 border-t border-white/10 bg-panel px-1 pt-3">
               <Button variant="ghost" onClick={reset} disabled={saving}>Înapoi</Button>
               <Button variant="success" loading={saving} onClick={save} disabled={!apply.settings && !apply.criteria && !apply.thresholds && !apply.awards}>
                 <CheckCircle2 className="size-4" /> Aplică în competiție
