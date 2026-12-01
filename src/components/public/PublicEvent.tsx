@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Award, BookOpen, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Wifi } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Whistle, Wifi } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -66,7 +66,7 @@ export function PublicEvent({ slug }: { slug: string }) {
               <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
               <div className="min-w-0">
                 <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
-                {members(active).length > 0 && <div className="text-sm text-slate-300">{members(active).join(", ")}</div>}
+                {members(active).length > 0 && <div className="mt-1 text-[15px] font-semibold text-slate-100">{members(active).join(", ")}</div>}
                 {clubCoach(active) && <div className="text-sm text-slate-400">{clubCoach(active)}</div>}
                 <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
               </div>
@@ -106,28 +106,36 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
   const [limit, setLimit] = useState(150);
   const list = data.entries.filter((e) => matches(e, q));
   return (
-    <Card>
-      <ul>
+    <div>
+      <ul className="flex flex-col gap-2.5">
         {list.slice(0, limit).map((e) => {
           const pub = visOf(categoryKey(e)) === "published";
+          const onStage = e.id === data.competition.active_entry_id;
           return (
-            <li key={e.id} className={cx("flex items-center gap-3 border-t border-white/[0.07] py-2 first:border-0", e.id === data.competition.active_entry_id && "bg-emerald-500/10")}>
-              <span className="tabular w-12 text-right font-semibold text-slate-400">#{e.start_number ?? "—"}</span>
+            <li key={e.id} className={cx("flex items-start gap-3 rounded-2xl border p-3 sm:gap-4 sm:p-4", onStage ? "border-emerald-400/40 bg-emerald-500/10" : "border-white/[0.08] bg-white/[0.03]")}>
+              <span className={cx("tabular flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl px-1.5 text-lg font-black ring-1 ring-inset", onStage ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40" : "bg-violet-500/10 text-violet-300 ring-violet-400/25")}>#{e.start_number ?? "—"}</span>
               <div className="min-w-0 flex-1">
-                <div className="line-clamp-2 break-words">{e.entry_name}</div>
-                <MembersLink entry={e} />
-                {clubCoach(e) && <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>}
-                <div className="text-xs font-medium text-slate-400">{categoryLabel(categoryKey(e))}</div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-tight text-white">{e.entry_name}</div>
+                  <Badge className={cx("mt-0.5", ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : ENTRY_STATUS_LABEL[e.status]}</Badge>
+                </div>
+                <MembersLink entry={e} prominent />
+                {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
+                {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {categoryLabel(categoryKey(e)).split(" · ").map((t, i) => (
+                    <span key={i} className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset", ["bg-sky-500/10 text-sky-300 ring-sky-400/25", "bg-amber-500/10 text-amber-300 ring-amber-400/25", "bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/25"][i % 3])}>{t}</span>
+                  ))}
+                  {pub && e.final_score != null && <span className="tabular ml-auto rounded-full bg-white/[0.07] px-2.5 py-0.5 text-sm font-bold text-white">{fmtScore(e.final_score, 3)}</span>}
+                </div>
               </div>
-              {pub && e.final_score != null && <span className="tabular text-sm font-semibold">{fmtScore(e.final_score, 3)}</span>}
-              <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>
             </li>
           );
         })}
       </ul>
       {list.length > limit && <div className="pt-2 text-center"><Button variant="ghost" size="sm" onClick={() => setLimit(limit + 300)}>Arată mai multe ({list.length - limit})</Button></div>}
       {list.length === 0 && <p className="text-sm text-slate-500">Niciun rezultat.</p>}
-    </Card>
+    </div>
   );
 }
 

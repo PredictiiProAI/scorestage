@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2, Download, Info, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -128,7 +129,7 @@ export function Segmented<T extends string>({ options, value, onChange, size = "
   );
 }
 
-export function Modal({ open, onClose, title, children, wide, dismissable }: { open: boolean; onClose?: () => void; title: ReactNode; children: ReactNode; wide?: boolean; dismissable?: boolean }) {
+export function Modal({ open, onClose, title, children, wide, dismissable, sheet }: { open: boolean; onClose?: () => void; title: ReactNode; children: ReactNode; wide?: boolean; dismissable?: boolean; sheet?: boolean }) {
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -152,19 +153,20 @@ export function Modal({ open, onClose, title, children, wide, dismissable }: { o
       if (!popped && history.state?.ssModal === key) history.back();
     };
   }, [open, closable]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/60 backdrop-blur-sm [animation:enter_.2s_ease_both] sm:items-center sm:p-3"
+      className={cx("fixed inset-0 z-50 flex justify-center", sheet ? "items-end" : "items-stretch", " bg-black/60 backdrop-blur-sm [animation:enter_.2s_ease_both] sm:items-center sm:p-3")}
       role="dialog"
       aria-modal="true"
       onClick={dismissable ? (e) => e.target === e.currentTarget && onClose?.() : undefined}
     >
       <div
         style={{ background: "var(--color-panel)" }}
-        className={cx("glass enter flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border-white/15 shadow-[0_40px_120px_-30px_var(--accent)] sm:h-auto sm:max-h-[92vh] sm:rounded-2xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}
+        className={cx("glass enter flex w-full flex-col overflow-hidden border-white/15", sheet ? "max-h-[85dvh] rounded-t-3xl" : "h-[100dvh] rounded-none", "shadow-[0_40px_120px_-30px_var(--accent)] sm:h-auto sm:max-h-[92vh] sm:rounded-2xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        {sheet && <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" />}
+        <div className={cx("flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 pb-3", sheet ? "pt-3" : "pt-[max(1rem,env(safe-area-inset-top))]")}>
           <h3 className="min-w-0 text-lg font-semibold tracking-tight">{title}</h3>
           {onClose && (
             <button onClick={onClose} className="-mr-1 flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="Închide">
@@ -174,7 +176,8 @@ export function Modal({ open, onClose, title, children, wide, dismissable }: { o
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

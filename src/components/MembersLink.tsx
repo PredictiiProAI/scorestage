@@ -1,32 +1,57 @@
 "use client";
 
+import { ChevronRight, UserRound, Users } from "lucide-react";
 import { useState } from "react";
-import { clubCoach, members, membersShort } from "@/lib/labels";
+import { members, membersShort } from "@/lib/labels";
 import type { Entry } from "@/lib/types";
 import { Modal } from "./ui";
 
-export function MembersLink({ entry }: { entry: Entry }) {
+export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: boolean }) {
   const [open, setOpen] = useState(false);
   const list = members(entry);
   if (!list.length) return null;
-  if (list.length <= 3) return <div className="text-xs text-slate-300">{membersShort(entry)}</div>;
+  const many = list.length > 3;
+  const modal = many && (
+    <Modal sheet dismissable open={open} onClose={() => setOpen(false)} title={<span className="flex items-center gap-2"><span className="tabular rounded-lg bg-violet-500/15 px-2 py-0.5 text-base font-black text-violet-300">#{entry.start_number ?? "—"}</span><span className="min-w-0 break-words">{entry.entry_name}</span></span>}>
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30"><Users className="size-3.5" />{list.length} sportivi</span>
+        {entry.club_name && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-slate-300">{entry.club_name}</span>}
+        {entry.coach_name && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-slate-300">Antrenor: {entry.coach_name}</span>}
+      </div>
+      <ol className="grid gap-1.5 sm:grid-cols-2">
+        {list.map((p, i) => (
+          <li key={i} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2 ring-1 ring-inset ring-white/[0.06]">
+            <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--accent),#c026d3)] text-xs font-bold text-white">{i + 1}</span>
+            <span className="min-w-0 break-words text-[15px] font-semibold text-white">{p}</span>
+          </li>
+        ))}
+      </ol>
+    </Modal>
+  );
+  if (!prominent) {
+    if (!many) return <div className="text-xs text-slate-300">{membersShort(entry)}</div>;
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)} className="block text-left text-xs text-slate-300 underline decoration-dotted underline-offset-2 hover:text-white">
+          {membersShort(entry)} sportivi
+        </button>
+        {modal}
+      </>
+    );
+  }
+  const Icon = list.length > 1 ? Users : UserRound;
   return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="block text-left text-xs text-slate-300 underline decoration-dotted underline-offset-2 hover:text-white">
-        {membersShort(entry)} sportivi
-      </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={`#${entry.start_number ?? "—"} ${entry.entry_name}`}>
-        {clubCoach(entry) && <p className="mb-2 text-sm text-slate-400">{clubCoach(entry)}</p>}
-        <p className="mb-2 text-sm font-medium text-slate-300">{list.length} sportivi</p>
-        <ol className="max-h-[60vh] overflow-y-auto rounded-xl border border-white/10">
-          {list.map((p, i) => (
-            <li key={i} className="flex gap-3 border-t border-white/[0.07] px-3 py-2 text-sm first:border-0">
-              <span className="tabular w-6 shrink-0 text-right text-slate-500">{i + 1}.</span>
-              <span>{p}</span>
-            </li>
-          ))}
-        </ol>
-      </Modal>
-    </>
+    <div className="mt-1.5 flex items-start gap-2">
+      <Icon className="mt-0.5 size-4 shrink-0 text-violet-400" />
+      <div className="min-w-0 text-[15px] font-semibold leading-snug text-slate-100">
+        {many ? list.slice(0, 2).join(", ") : list.join(", ")}
+        {many && (
+          <button type="button" onClick={() => setOpen(true)} className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-violet-500/15 px-2 py-0.5 align-middle text-xs font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30 hover:bg-violet-500/25">
+            +{list.length - 2} sportivi <ChevronRight className="size-3" />
+          </button>
+        )}
+      </div>
+      {modal}
+    </div>
   );
 }
