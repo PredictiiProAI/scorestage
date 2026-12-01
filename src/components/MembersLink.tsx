@@ -1,34 +1,45 @@
 "use client";
 
 import { ChevronRight, UserRound, Users } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { members, membersShort } from "@/lib/labels";
 import type { Entry } from "@/lib/types";
 import { Modal, cx } from "./ui";
 
-const MARQUEE_PX_PER_S = 28;
+const SPOT_MS = 2800;
 
-export function Marquee({ items, className }: { items: string[]; className?: string }) {
-  const text = items.map((p, i) => `${i + 1}. ${p}`).join("   •   ");
-  const first = useRef<HTMLSpanElement>(null);
-  const [dur, setDur] = useState(0);
-  useEffect(() => {
-    const el = first.current;
-    if (!el) return;
-    const measure = () => setDur(Math.max(8, el.offsetWidth / MARQUEE_PX_PER_S));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text]);
+/** One athlete at a time with a fade in / hold / fade out, for a group that is performing. */
+export function NameSpotlight({ items, big, className }: { items: string[]; big?: boolean; className?: string }) {
+  const { page: i } = usePager(items.length, 1, SPOT_MS);
   return (
-    <div className={cx("marquee", className)} aria-label={items.join(", ")}>
-      <div
-        className="marquee-track"
-        style={{ ["--dur" as string]: `${dur || 60}s`, visibility: dur ? undefined : "hidden" }}
-      >
-        <span ref={first}>{text}</span>
-        <span aria-hidden>{text}</span>
+    <div className={cx("min-w-0", className)} aria-label={items.join(", ")} style={{ ["--spot" as string]: `${SPOT_MS}ms` }}>
+      <div className="flex items-center gap-3">
+        <div key={i} className={cx("spot flex min-w-0 flex-1 items-center", big ? "gap-4" : "min-h-[3.5rem] gap-2.5")}>
+          <span
+            className={cx(
+              "tabular flex shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--accent),#c026d3)] font-black text-white shadow-[0_0_24px_-4px_var(--accent)]",
+              big ? "size-10 text-lg sm:size-14 sm:text-2xl" : "size-8 text-sm"
+            )}
+          >
+            {i + 1}
+          </span>
+          <span className={cx("min-w-0 font-bold tracking-tight text-white", big ? "truncate text-2xl sm:text-5xl" : "line-clamp-2 break-words text-lg leading-snug")}>{items[i]}</span>
+        </div>
+        <span className={cx("tabular shrink-0 font-semibold text-slate-400", big ? "text-base sm:text-2xl" : "text-xs")}>
+          {i + 1}/{items.length}
+        </span>
+      </div>
+      <div className={cx("flex gap-1", big ? "mt-3 sm:mt-4" : "mt-2")}>
+        {items.map((_, k) => (
+          <span
+            key={k}
+            className={cx(
+              "flex-1 rounded-full transition-colors duration-500",
+              big ? "h-1 sm:h-1.5" : "h-1",
+              k === i ? "bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]" : k < i ? "bg-white/40" : "bg-white/10"
+            )}
+          />
+        ))}
       </div>
     </div>
   );
@@ -79,7 +90,7 @@ export function NamesGrid({ items, per = 12, ms = 4000, running = true, classNam
   );
 }
 
-export function MembersLink({ entry, prominent, live }: { entry: Entry; prominent?: boolean; live?: boolean }) {
+export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: boolean }) {
   const [open, setOpen] = useState(false);
   const list = members(entry);
   if (!list.length) return null;
@@ -118,11 +129,7 @@ export function MembersLink({ entry, prominent, live }: { entry: Entry; prominen
       <Icon className="size-4 shrink-0 text-violet-400" />
       {many ? (
         <>
-          {live ? (
-            <Marquee items={list} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-100" />
-          ) : (
-            <div className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-slate-100">{membersShort(entry, 2)}</div>
-          )}
+          <div className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-slate-100">{membersShort(entry, 2)}</div>
           <button type="button" onClick={() => setOpen(true)} className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30 hover:bg-violet-500/25">
             {list.length} sportivi <ChevronRight className="size-3" />
           </button>

@@ -10,7 +10,7 @@ import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
-import { MembersLink } from "../MembersLink";
+import { MembersLink, NameSpotlight } from "../MembersLink";
 
 type Tab = "live" | "results" | "awards";
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -64,9 +64,11 @@ export function PublicEvent({ slug }: { slug: string }) {
             <LiveBadge label="Acum pe scenă" />
             <div className="mt-3 flex items-center gap-4">
               <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
-                {members(active).length > 0 && <div className="mt-1 text-[15px] font-semibold text-slate-100">{members(active).join(", ")}</div>}
+                {active.status === "on_floor" && members(active).length > 3 ? (
+                  <NameSpotlight items={members(active)} className="my-2" />
+                ) : members(active).length > 0 && <div className="mt-1 text-[15px] font-semibold text-slate-100">{members(active).join(", ")}</div>}
                 {clubCoach(active) && <div className="text-sm text-slate-400">{clubCoach(active)}</div>}
                 <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
               </div>
@@ -119,7 +121,7 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
                   <div className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-tight text-white">{e.entry_name}</div>
                   <Badge className={cx("mt-0.5", ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : ENTRY_STATUS_LABEL[e.status]}</Badge>
                 </div>
-                <MembersLink entry={e} prominent live={onStage && e.status === "on_floor"} />
+                <MembersLink entry={e} prominent />
                 {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
                 {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
