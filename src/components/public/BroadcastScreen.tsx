@@ -9,7 +9,7 @@ import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
 import { usePublicEvent } from "./usePublicEvent";
 import { ScreenQr } from "../PublicQr";
-import { NamesGrid, NamesPager } from "../MembersLink";
+import { NamesGrid } from "../MembersLink";
 
 export function BroadcastScreen({ slug }: { slug: string }) {
   const router = useRouter();
@@ -100,7 +100,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="led break-words text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{active.entry_name}</div>
                     {members(active).length > 3 ? (
-                      <NamesGrid items={members(active)} per={9} className="mt-3 text-lg text-slate-200 sm:text-xl" />
+                      <NamesGrid items={members(active)} per={9} running={active.status === "on_floor"} className="mt-3 text-lg text-slate-200 sm:text-xl" />
                     ) : members(active).length > 0 && <div className="mt-3 text-xl text-slate-300 sm:text-3xl">{members(active).join(", ")}</div>}
                   </div>
                 </div>
@@ -122,7 +122,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                     <span className="min-w-0 flex-1">
                       <span className="block line-clamp-2 sm:truncate">{e.entry_name}</span>
                       {members(e).length > 3 ? (
-                        <NamesPager items={members(e)} className="text-sm font-normal text-slate-300 sm:text-xl" />
+                        <span className="block truncate text-sm font-normal text-slate-300 sm:text-xl">{membersShort(e)} sportivi</span>
                       ) : members(e).length > 0 && <span className="block line-clamp-2 text-sm font-normal text-slate-300 sm:truncate sm:text-xl">{membersShort(e)}</span>}
                       {clubCoach(e) && <span className="block line-clamp-2 text-sm font-normal text-slate-500 sm:truncate sm:text-lg">{clubCoach(e)}</span>}
                     </span>

@@ -119,7 +119,7 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
                   <div className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-tight text-white">{e.entry_name}</div>
                   <Badge className={cx("mt-0.5", ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : ENTRY_STATUS_LABEL[e.status]}</Badge>
                 </div>
-                <MembersLink entry={e} prominent />
+                <MembersLink entry={e} prominent live={onStage && e.status === "on_floor"} />
                 {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
                 {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">

@@ -34,15 +34,15 @@ export function Marquee({ items, className }: { items: string[]; className?: str
   );
 }
 
-export function usePager(count: number, per: number, ms: number) {
+export function usePager(count: number, per: number, ms: number, running = true) {
   const pages = Math.max(1, Math.ceil(count / per));
   const [page, setPage] = useState(0);
   useEffect(() => {
-    if (pages < 2) return;
+    if (pages < 2 || !running) return;
     const t = setInterval(() => setPage((p) => (p + 1) % pages), ms);
     return () => clearInterval(t);
-  }, [pages, ms]);
-  return { page: page % pages, pages };
+  }, [pages, ms, running]);
+  return { page: running ? page % pages : 0, pages };
 }
 
 export function PageDots({ page, pages }: { page: number; pages: number }) {
@@ -54,43 +54,32 @@ export function PageDots({ page, pages }: { page: number; pages: number }) {
   );
 }
 
-/** Fixed, paged roster in columns — for the TV "on stage" card. */
-export function NamesGrid({ items, per = 12, ms = 4000, className }: { items: string[]; per?: number; ms?: number; className?: string }) {
-  const { page, pages } = usePager(items.length, per, ms);
+/** Fixed roster in columns for the TV "on stage" card; pages rotate only while `running`. */
+export function NamesGrid({ items, per = 12, ms = 4000, running = true, className }: { items: string[]; per?: number; ms?: number; running?: boolean; className?: string }) {
+  const { page, pages } = usePager(items.length, per, ms, running);
   const slice = items.slice(page * per, page * per + per);
+  const pad = pages > 1 ? per - slice.length : 0;
   return (
     <div className={className}>
-      <ol key={page} className="grid grid-cols-2 gap-x-6 gap-y-1 [animation:enter_.5s_ease_both] lg:grid-cols-3">
+      <ol key={page} className={cx("grid grid-cols-2 gap-x-6 gap-y-1 lg:grid-cols-3", running && pages > 1 && "[animation:enter_.5s_ease_both]")}>
         {slice.map((p, i) => (
           <li key={p + i} className="flex min-w-0 items-baseline gap-2">
             <span className="tabular shrink-0 text-[0.7em] font-bold text-violet-300">{page * per + i + 1}.</span>
             <span className="min-w-0 truncate">{p}</span>
           </li>
         ))}
+        {Array.from({ length: pad }, (_, i) => <li key={`pad${i}`} aria-hidden>&nbsp;</li>)}
       </ol>
       {pages > 1 && (
         <div className="mt-2 flex items-center gap-2 text-[0.8em] text-slate-400">
-          <PageDots page={page} pages={pages} /> {items.length} sportivi
+          {running ? <PageDots page={page} pages={pages} /> : <span>+{items.length - per} ·</span>} {items.length} sportivi
         </div>
       )}
     </div>
   );
 }
 
-/** A few names at a time, swapped every few seconds — for TV "up next" rows. */
-export function NamesPager({ items, per = 3, ms = 3000, className }: { items: string[]; per?: number; ms?: number; className?: string }) {
-  const { page, pages } = usePager(items.length, per, ms);
-  return (
-    <span className={cx("flex min-w-0 items-center gap-2", className)}>
-      <span key={page} className="min-w-0 truncate [animation:enter_.5s_ease_both]">
-        {items.slice(page * per, page * per + per).join(", ")}
-      </span>
-      <PageDots page={page} pages={pages} />
-    </span>
-  );
-}
-
-export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: boolean }) {
+export function MembersLink({ entry, prominent, live }: { entry: Entry; prominent?: boolean; live?: boolean }) {
   const [open, setOpen] = useState(false);
   const list = members(entry);
   if (!list.length) return null;
@@ -129,7 +118,11 @@ export function MembersLink({ entry, prominent }: { entry: Entry; prominent?: bo
       <Icon className="size-4 shrink-0 text-violet-400" />
       {many ? (
         <>
-          <Marquee items={list} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-100" />
+          {live ? (
+            <Marquee items={list} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-100" />
+          ) : (
+            <div className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-slate-100">{membersShort(entry, 2)}</div>
+          )}
           <button type="button" onClick={() => setOpen(true)} className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/30 hover:bg-violet-500/25">
             {list.length} sportivi <ChevronRight className="size-3" />
           </button>
