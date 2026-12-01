@@ -160,7 +160,7 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
         )}
 
         {step === "review" && x && (
-          <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1">
+          <div className="flex flex-col gap-4">
             {x.warnings.length > 0 && (
               <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm text-amber-100">
                 <div className="mb-1 flex items-center gap-2 font-semibold"><AlertTriangle className="size-4 text-amber-300" /> De verificat ({x.warnings.length})</div>
@@ -191,19 +191,22 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
             </Section>
 
             <Section title={`Înlocuiește criteriile (${x.criteria.length})`} checked={apply.criteria} onCheck={(v) => setApply({ ...apply, criteria: v })}>
+              <p className="text-xs text-slate-500"><b className="text-slate-300">Departajare</b> = ordinea în care se compară criteriile la note finale egale (1 = primul). Gol = criteriul nu contează la departajare.{" "}
+                <button type="button" className="font-medium text-[var(--accent)] hover:underline" onClick={() => setX({ ...x, criteria: x.criteria.map((c, i) => ({ ...c, tie_break_priority: i + 1 })) })}>Folosește ordinea de mai jos</button>
+              </p>
               {x.criteria.map((c, i) => (
-                <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-white/[0.07] bg-black/20 p-2 sm:grid-cols-[2fr_1fr_repeat(4,minmax(0,0.7fr))_auto]">
-                  <Input value={c.name} onChange={(e) => setRow("criteria", i, { name: e.target.value })} placeholder="Nume" title={c.description} />
-                  <Input value={c.short_name} onChange={(e) => setRow("criteria", i, { short_name: e.target.value })} placeholder="Scurt" />
-                  <Input type="number" value={c.min_score} onChange={(e) => setRow("criteria", i, { min_score: n(e.target.value) })} title="Minim" />
-                  <Input type="number" value={c.max_score} onChange={(e) => setRow("criteria", i, { max_score: n(e.target.value) })} title="Maxim" />
-                  <Input type="number" step="0.01" value={c.step} onChange={(e) => setRow("criteria", i, { step: n(e.target.value) })} title="Pas" />
-                  <Input type="number" value={c.tie_break_priority ?? ""} onChange={(e) => setRow("criteria", i, { tie_break_priority: e.target.value ? Number(e.target.value) : null })} placeholder="Dep." title="Prioritate departajare" />
-                  <Button size="sm" variant="ghost" onClick={() => delRow("criteria", i)} aria-label="Șterge"><Trash2 className="size-4" /></Button>
+                <div key={i} className="grid grid-cols-3 items-end gap-2 rounded-xl border border-white/[0.07] bg-black/20 p-3 sm:grid-cols-[2fr_1.2fr_repeat(4,minmax(0,0.75fr))_auto]">
+                  <Mini label="Criteriu" className="col-span-3 sm:col-span-1"><Input value={c.name} onChange={(e) => setRow("criteria", i, { name: e.target.value })} /></Mini>
+                  <Mini label="Nume scurt" className="col-span-2 sm:col-span-1"><Input value={c.short_name} onChange={(e) => setRow("criteria", i, { short_name: e.target.value })} /></Mini>
+                  <Mini label="Minim"><Input type="number" value={c.min_score} onChange={(e) => setRow("criteria", i, { min_score: n(e.target.value) })} /></Mini>
+                  <Mini label="Maxim"><Input type="number" value={c.max_score} onChange={(e) => setRow("criteria", i, { max_score: n(e.target.value) })} /></Mini>
+                  <Mini label="Pas"><Input type="number" step="0.01" value={c.step} onChange={(e) => setRow("criteria", i, { step: n(e.target.value) })} /></Mini>
+                  <Mini label="Departajare"><Input type="number" min={1} value={c.tie_break_priority ?? ""} onChange={(e) => setRow("criteria", i, { tie_break_priority: e.target.value ? Number(e.target.value) : null })} placeholder="—" /></Mini>
+                  <Button size="sm" variant="ghost" className="mb-0.5 justify-self-end" onClick={() => delRow("criteria", i)} aria-label="Șterge criteriul"><Trash2 className="size-4" /></Button>
                   {(c.description || (c.scale_labels?.length ?? 0) > 0) && (
-                    <div className="col-span-full px-1 text-xs text-slate-500">
-                      {c.description}
-                      {c.scale_labels?.length ? ` · Scală: ${c.scale_labels.map((s) => `${s.value}=${s.label}`).join(", ")}` : ""}
+                    <div className="col-span-full space-y-1 px-1 text-xs leading-relaxed text-slate-400">
+                      {c.description && <p>{c.description}</p>}
+                      {c.scale_labels?.length ? <p className="text-slate-500"><b className="text-slate-400">Scală:</b> {c.scale_labels.map((s) => `${s.value} = ${s.label}`).join(" · ")}</p> : null}
                     </div>
                   )}
                 </div>
@@ -211,26 +214,28 @@ export function RulebookImport({ bundle, onApplied }: { bundle?: CompetitionBund
             </Section>
 
             <Section title={`Înlocuiește pragurile (${x.placement_thresholds.length})`} checked={apply.thresholds} onCheck={(v) => setApply({ ...apply, thresholds: v })}>
+              <p className="text-xs text-slate-500">Calificativul primit după nota finală (ex.: între 23 și 25 → Locul I). Se folosesc când modul de clasare e „praguri”.</p>
               {x.placement_thresholds.map((t, i) => (
-                <div key={i} className="grid grid-cols-[2fr_1fr_1fr_auto] gap-2">
-                  <Input value={t.label} onChange={(e) => setRow("placement_thresholds", i, { label: e.target.value })} />
-                  <Input type="number" value={t.min_score} onChange={(e) => setRow("placement_thresholds", i, { min_score: n(e.target.value) })} title="De la" />
-                  <Input type="number" value={t.max_score} onChange={(e) => setRow("placement_thresholds", i, { max_score: n(e.target.value) })} title="Până la" />
-                  <Button size="sm" variant="ghost" onClick={() => delRow("placement_thresholds", i)} aria-label="Șterge"><Trash2 className="size-4" /></Button>
+                <div key={i} className="grid grid-cols-[2fr_1fr_1fr_auto] items-end gap-2">
+                  <Mini label={i === 0 ? "Calificativ" : undefined}><Input value={t.label} onChange={(e) => setRow("placement_thresholds", i, { label: e.target.value })} /></Mini>
+                  <Mini label={i === 0 ? "De la (punctaj)" : undefined}><Input type="number" value={t.min_score} onChange={(e) => setRow("placement_thresholds", i, { min_score: n(e.target.value) })} /></Mini>
+                  <Mini label={i === 0 ? "Până la" : undefined}><Input type="number" value={t.max_score} onChange={(e) => setRow("placement_thresholds", i, { max_score: n(e.target.value) })} /></Mini>
+                  <Button size="sm" variant="ghost" className="mb-0.5" onClick={() => delRow("placement_thresholds", i)} aria-label="Șterge pragul"><Trash2 className="size-4" /></Button>
                 </div>
               ))}
             </Section>
 
             <Section title={`${isNew ? "Adaugă" : "Adaugă la cele existente"} premiile speciale (${x.special_awards.length})`} checked={apply.awards} onCheck={(v) => setApply({ ...apply, awards: v })}>
+              <p className="text-xs text-slate-500">Premiul se dă automat celor mai buni participanți care se potrivesc cu filtrele. Scrie formatul, grupa și nivelul ca în lista de participanți (mai multe valori cu virgulă; gol = toate).</p>
               {x.special_awards.map((a, i) => (
-                <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-white/[0.07] bg-black/20 p-2 sm:grid-cols-[2fr_1.2fr_1fr_1fr_1fr_0.6fr_auto]">
-                  <Input value={a.name} onChange={(e) => setRow("special_awards", i, { name: e.target.value })} placeholder="Premiu" />
-                  <Input value={a.prize_label} onChange={(e) => setRow("special_awards", i, { prize_label: e.target.value })} placeholder="Trofeu / diplomă" />
-                  <Input defaultValue={a.formats.join(", ")} onBlur={(e) => setRow("special_awards", i, { formats: list(e.target.value) })} placeholder="Formate" />
-                  <Input defaultValue={a.age_groups.join(", ")} onBlur={(e) => setRow("special_awards", i, { age_groups: list(e.target.value) })} placeholder="Grupe vârstă" />
-                  <Input defaultValue={a.levels.join(", ")} onBlur={(e) => setRow("special_awards", i, { levels: list(e.target.value) })} placeholder="Niveluri" />
-                  <Input type="number" min={1} value={a.winner_count} onChange={(e) => setRow("special_awards", i, { winner_count: Math.max(1, n(e.target.value)) })} title="Câștigători" />
-                  <Button size="sm" variant="ghost" onClick={() => delRow("special_awards", i)} aria-label="Șterge"><Trash2 className="size-4" /></Button>
+                <div key={i} className="grid grid-cols-2 items-end gap-2 rounded-xl border border-white/[0.07] bg-black/20 p-3 sm:grid-cols-[1fr_1fr_1fr_0.6fr_auto]">
+                  <Mini label="Premiu" className="col-span-2 sm:col-span-3"><Input value={a.name} onChange={(e) => setRow("special_awards", i, { name: e.target.value })} /></Mini>
+                  <Mini label="Valoare / trofeu" className="col-span-2"><Input value={a.prize_label} onChange={(e) => setRow("special_awards", i, { prize_label: e.target.value })} placeholder="ex.: 3.000 lei" /></Mini>
+                  <Mini label="Format"><Input defaultValue={a.formats.join(", ")} onBlur={(e) => setRow("special_awards", i, { formats: list(e.target.value) })} placeholder="toate" /></Mini>
+                  <Mini label="Grupă vârstă"><Input defaultValue={a.age_groups.join(", ")} onBlur={(e) => setRow("special_awards", i, { age_groups: list(e.target.value) })} placeholder="toate" /></Mini>
+                  <Mini label="Nivel"><Input defaultValue={a.levels.join(", ")} onBlur={(e) => setRow("special_awards", i, { levels: list(e.target.value) })} placeholder="toate" /></Mini>
+                  <Mini label="Câștigători"><Input type="number" min={1} value={a.winner_count} onChange={(e) => setRow("special_awards", i, { winner_count: Math.max(1, n(e.target.value)) })} /></Mini>
+                  <Button size="sm" variant="ghost" className="mb-0.5 justify-self-end" onClick={() => delRow("special_awards", i)} aria-label="Șterge premiul"><Trash2 className="size-4" /></Button>
                 </div>
               ))}
             </Section>
@@ -257,5 +262,14 @@ function Section({ title, checked, onCheck, locked, children }: { title: string;
       </label>
       {checked && <div className="flex flex-col gap-2">{children}</div>}
     </div>
+  );
+}
+
+function Mini({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
+  return (
+    <label className={cx("flex min-w-0 flex-col gap-1", className)}>
+      {label && <span className="truncate text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</span>}
+      {children}
+    </label>
   );
 }
