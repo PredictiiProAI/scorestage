@@ -252,12 +252,12 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
               const r = computed.results.get(e.id);
               return (
                 <li key={e.id} className={cx("flex items-center gap-2 border-t border-white/[0.07] py-1.5 text-sm", e.id === c.active_entry_id && "bg-emerald-500/10")}>
-                  <span className="tabular w-12 text-slate-400">#{e.start_number ?? "—"}</span>
+                  <span className="tabular w-10 shrink-0 text-slate-400 sm:w-12">#{e.start_number ?? "—"}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate">{e.entry_name}</div>
-                    <div className="truncate text-xs text-slate-500">{categoryLabel(categoryKey(e))}</div>
+                    <div className="line-clamp-2 break-words">{e.entry_name}</div>
+                    <div className="line-clamp-2 text-xs text-slate-500">{categoryLabel(categoryKey(e))}</div>
                   </div>
-                  <span className="tabular w-14 text-right text-xs">{r?.count ? `${fmtScore(r.final, 2)} (${r.count})` : ""}</span>
+                  {!!r?.count && <span className="tabular shrink-0 text-right text-xs">{`${fmtScore(r.final, 2)} (${r.count})`}</span>}
                   <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>
                   {e.id !== c.active_entry_id && (
                     <Button size="sm" variant="ghost" title="Pune pe scenă" onClick={() => run("setActive", { entryId: e.id }, `act-${e.id}`)} loading={busy === `act-${e.id}`}>
