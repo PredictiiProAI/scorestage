@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Download, FileSpreadsheet, Pencil, Plus, Search, SortAsc, Trash2, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { categoryKey, categoryLabel, computeAll } from "@/lib/scoring";
+import { categoryKey, categoryLabel, cleanText, computeAll } from "@/lib/scoring";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry } from "@/lib/types";
 import { Badge, Button, Card, Field, Input, Modal, Notice, confirmDialog, cx } from "../ui";
@@ -37,7 +37,7 @@ function mapRows(raw: Record<string, unknown>[]): Row[] {
   return raw
     .map((r) => {
       const o: Record<string, unknown> = {};
-      for (const [h, k] of map) o[k] = typeof r[h] === "string" ? (r[h] as string).trim() : r[h];
+      for (const [h, k] of map) o[k] = typeof r[h] === "string" ? cleanText(r[h] as string) : r[h];
       return o as Row;
     })
     .filter((r) => r.entry_name || r.participants);

@@ -2,6 +2,7 @@ import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { requireStaff } from "@/lib/server/auth";
 import { HttpError, handle } from "@/lib/server/db";
 import type { RulebookExtraction } from "@/lib/rulebook";
+import { cleanText } from "@/lib/scoring";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -91,7 +92,7 @@ function num(v: unknown, d: number) {
   return Number.isFinite(n) ? n : d;
 }
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const strArr = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+const strArr = (v: unknown) => (Array.isArray(v) ? v.map((x) => cleanText(str(x))).filter(Boolean) : []);
 const arr = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter((x) => x && typeof x === "object") : []);
 
 function normalize(raw: Record<string, unknown>): RulebookExtraction {

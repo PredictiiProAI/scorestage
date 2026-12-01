@@ -145,8 +145,19 @@ export function rankCategory(results: EntryResult[], cascade: string[], tieBreak
   return { places, ties };
 }
 
+const DASHES = /[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g;
+
+/** Unifică liniuțele (– — → -) și spațiile multiple. */
+export const cleanText = (s: string) => s.replace(DASHES, "-").replace(/\s+/g, " ").trim();
+
+/** Cheie de comparare: fără diacritice, liniuțe unificate, fără majuscule și spații în plus. */
+export const matchKey = (s: string | null | undefined) =>
+  cleanText((s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, ""))
+    .replace(/\s*([-/])\s*/g, "$1")
+    .toLowerCase();
+
 export function awardEligible(award: SpecialAward, e: Entry) {
-  const ok = (list: string[], v: string) => !list?.length || list.includes(v);
+  const ok = (list: string[], v: string) => !list?.length || list.some((x) => matchKey(x) === matchKey(v));
   return e.status !== "dns" && ok(award.formats, e.format) && ok(award.age_groups, e.age_group) && ok(award.levels, e.level);
 }
 
