@@ -439,13 +439,14 @@ html[data-theme="light"] * {
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee var(--dur, 20s) linear infinite;
+  animation: marquee var(--dur, 20s) linear 2s infinite;
 }
 .marquee-track > span {
   white-space: nowrap;
   padding-right: 3em;
 }
-.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee:hover .marquee-track,
+.marquee:active .marquee-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   .marquee { mask-image: none; }

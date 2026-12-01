@@ -1,20 +1,92 @@
 "use client";
 
 import { ChevronRight, UserRound, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { members, membersShort } from "@/lib/labels";
 import type { Entry } from "@/lib/types";
 import { Modal, cx } from "./ui";
 
+const MARQUEE_PX_PER_S = 28;
+
 export function Marquee({ items, className }: { items: string[]; className?: string }) {
   const text = items.map((p, i) => `${i + 1}. ${p}`).join("   •   ");
+  const first = useRef<HTMLSpanElement>(null);
+  const [dur, setDur] = useState(0);
+  useEffect(() => {
+    const el = first.current;
+    if (!el) return;
+    const measure = () => setDur(Math.max(8, el.offsetWidth / MARQUEE_PX_PER_S));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text]);
   return (
     <div className={cx("marquee", className)} aria-label={items.join(", ")}>
-      <div className="marquee-track" style={{ ["--dur" as string]: `${Math.max(10, Math.round(text.length / 5))}s` }}>
-        <span>{text}</span>
+      <div
+        className="marquee-track"
+        style={{ ["--dur" as string]: `${dur || 60}s`, visibility: dur ? undefined : "hidden" }}
+      >
+        <span ref={first}>{text}</span>
         <span aria-hidden>{text}</span>
       </div>
     </div>
+  );
+}
+
+export function usePager(count: number, per: number, ms: number) {
+  const pages = Math.max(1, Math.ceil(count / per));
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    if (pages < 2) return;
+    const t = setInterval(() => setPage((p) => (p + 1) % pages), ms);
+    return () => clearInterval(t);
+  }, [pages, ms]);
+  return { page: page % pages, pages };
+}
+
+export function PageDots({ page, pages }: { page: number; pages: number }) {
+  if (pages < 2) return null;
+  return (
+    <span className="tabular shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[0.7em] font-semibold text-slate-300">
+      {page + 1}/{pages}
+    </span>
+  );
+}
+
+/** Fixed, paged roster in columns — for the TV "on stage" card. */
+export function NamesGrid({ items, per = 12, ms = 4000, className }: { items: string[]; per?: number; ms?: number; className?: string }) {
+  const { page, pages } = usePager(items.length, per, ms);
+  const slice = items.slice(page * per, page * per + per);
+  return (
+    <div className={className}>
+      <ol key={page} className="grid grid-cols-2 gap-x-6 gap-y-1 [animation:enter_.5s_ease_both] lg:grid-cols-3">
+        {slice.map((p, i) => (
+          <li key={p + i} className="flex min-w-0 items-baseline gap-2">
+            <span className="tabular shrink-0 text-[0.7em] font-bold text-violet-300">{page * per + i + 1}.</span>
+            <span className="min-w-0 truncate">{p}</span>
+          </li>
+        ))}
+      </ol>
+      {pages > 1 && (
+        <div className="mt-2 flex items-center gap-2 text-[0.8em] text-slate-400">
+          <PageDots page={page} pages={pages} /> {items.length} sportivi
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A few names at a time, swapped every few seconds — for TV "up next" rows. */
+export function NamesPager({ items, per = 3, ms = 3000, className }: { items: string[]; per?: number; ms?: number; className?: string }) {
+  const { page, pages } = usePager(items.length, per, ms);
+  return (
+    <span className={cx("flex min-w-0 items-center gap-2", className)}>
+      <span key={page} className="min-w-0 truncate [animation:enter_.5s_ease_both]">
+        {items.slice(page * per, page * per + per).join(", ")}
+      </span>
+      <PageDots page={page} pages={pages} />
+    </span>
   );
 }
 

@@ -9,7 +9,7 @@ import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
 import { usePublicEvent } from "./usePublicEvent";
 import { ScreenQr } from "../PublicQr";
-import { Marquee } from "../MembersLink";
+import { NamesGrid, NamesPager } from "../MembersLink";
 
 export function BroadcastScreen({ slug }: { slug: string }) {
   const router = useRouter();
@@ -42,7 +42,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
   const c = data.competition;
   const idx = data.entries.findIndex((e) => e.id === c.active_entry_id);
   const active = idx >= 0 ? data.entries[idx] : null;
-  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? 2 : 5);
+  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? (members(active).length > 3 ? 1 : 2) : 5);
   const panel = panels.length ? panels[slide % panels.length] : null;
 
   const goBack = () => {
@@ -100,7 +100,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="led break-words text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">{active.entry_name}</div>
                     {members(active).length > 3 ? (
-                      <Marquee items={members(active)} className="mt-3 text-xl text-slate-200 sm:text-3xl" />
+                      <NamesGrid items={members(active)} per={9} className="mt-3 text-lg text-slate-200 sm:text-xl" />
                     ) : members(active).length > 0 && <div className="mt-3 text-xl text-slate-300 sm:text-3xl">{members(active).join(", ")}</div>}
                   </div>
                 </div>
@@ -122,7 +122,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                     <span className="min-w-0 flex-1">
                       <span className="block line-clamp-2 sm:truncate">{e.entry_name}</span>
                       {members(e).length > 3 ? (
-                        <Marquee items={members(e)} className="text-sm font-normal text-slate-300 sm:text-xl" />
+                        <NamesPager items={members(e)} className="text-sm font-normal text-slate-300 sm:text-xl" />
                       ) : members(e).length > 0 && <span className="block line-clamp-2 text-sm font-normal text-slate-300 sm:truncate sm:text-xl">{membersShort(e)}</span>}
                       {clubCoach(e) && <span className="block line-clamp-2 text-sm font-normal text-slate-500 sm:truncate sm:text-lg">{clubCoach(e)}</span>}
                     </span>
