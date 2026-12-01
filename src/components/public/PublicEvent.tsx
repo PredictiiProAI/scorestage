@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Award, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Wifi } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Wifi } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -51,6 +51,7 @@ export function PublicEvent({ slug }: { slug: string }) {
               <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>
             </div>
           </div>
+          <Link href="/ghid" className="self-start sm:self-center"><Button variant="ghost" size="sm" title="Ghid pentru public"><BookOpen className="size-4" /> <span className="hidden sm:inline">Ghid</span></Button></Link>
           <a href={`/e/${c.slug}/screen`} className="hidden sm:block"><Button variant="secondary" size="sm"><MonitorPlay className="size-4" /> Ecran</Button></a>
           <ThemeToggle className="self-start sm:self-center" />
         </div>

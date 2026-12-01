@@ -30,6 +30,7 @@ export function Hub() {
   return (
     <div className="flex flex-1 flex-col">
       <TopBar>
+        <Link href="/ghid" className="rounded-lg px-3 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white">Ghid</Link>
         <Link href="/admin" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white sm:block">Administrare</Link>
         <Link href="/judge" className="btn-shine rounded-lg bg-white/[0.08] px-3 py-1.5 text-sm font-medium text-white ring-1 ring-white/15 transition hover:bg-white/[0.12]">Intră ca jurat</Link>
       </TopBar>

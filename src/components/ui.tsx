@@ -217,7 +217,6 @@ export function TopBar({ crumb, children }: { crumb?: ReactNode; children?: Reac
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {children}
-          <Link href="/ghid" title="Ghid de utilizare" className="inline-flex h-9 items-center rounded-xl px-3 text-sm text-slate-400 transition hover:bg-white/[0.06] hover:text-white">Ghid</Link>
           <ThemeToggle />
         </div>
       </div>

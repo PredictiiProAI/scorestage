@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, judgeApi, judgeSession, type JudgeSession } from "@/lib/client/api";
 import { later, useLiveRefresh, useOnline } from "@/lib/client/live";
 import type { Competition, Criterion, Entry, JudgeSeat } from "@/lib/types";
+import { GuideButton } from "../guide/GuideButton";
 import { SignaturePad } from "../SignaturePad";
 import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner, ThemeToggle, confirmDialog } from "../ui";
 import { ScoringScreen } from "./ScoringScreen";
@@ -108,6 +109,7 @@ export function JudgeApp() {
         {online ? (realtime ? <LiveDot /> : <Wifi className="size-3.5" />) : <WifiOff className="size-3.5" />}
         {online ? (realtime ? "Live" : "Conectat") : "Offline"}
       </span>
+      <GuideButton parts={["juriu", "departajare"]} title="Ghidul juriului" />
       <ThemeToggle />
       <Button variant="ghost" size="sm" onClick={logout} aria-label="Ieșire">
         <LogOut className="size-4" />
@@ -261,10 +263,7 @@ function JoinScreen({
         )}
       </div>
       </div>
-      <div className="flex justify-center gap-4 text-sm text-slate-500">
-        <Link href="/" className="transition hover:text-slate-200">← ScoreStage</Link>
-        <Link href="/ghid#juriu" className="transition hover:text-slate-200">Ghid juriu</Link>
-      </div>
+      <Link href="/" className="text-center text-sm text-slate-500 transition hover:text-slate-200">← ScoreStage</Link>
     </main>
   );
 }
