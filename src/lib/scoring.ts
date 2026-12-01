@@ -106,9 +106,10 @@ export function compareResults(a: EntryResult, b: EntryResult, cascade: string[]
 
 export function thresholdLabel(score: number | null, thresholds: PlacementThreshold[]) {
   if (score === null || score === undefined) return null;
-  const t = [...thresholds]
-    .sort((a, b) => a.sort_order - b.sort_order)
-    .find((t) => score >= Number(t.min_score) && score <= Number(t.max_score));
+  const sorted = [...thresholds].sort((a, b) => Number(b.min_score) - Number(a.min_score));
+  const exact = sorted.find((t) => score >= Number(t.min_score) && score <= Number(t.max_score));
+  // Notele căzute între praguri (ex. 22,95 între 20–22,9 și 23–25) primesc pragul inferior.
+  const t = exact ?? sorted.find((t) => score >= Number(t.min_score) && score <= Number(sorted[0].max_score));
   return t?.label ?? null;
 }
 
