@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, CalendarDays, KeyRound, MapPin, MonitorPlay, Radio, Settings, Sparkles, Tv } from "lucide-react";
+import { ArrowRight, CalendarDays, KeyRound, MapPin, MonitorPlay, Radio, Settings, Sparkles, Tv } from "lucide-react";
 import { GroupIcon, JuryIcon, TrophyIcon } from "./DanceIcons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,6 +8,7 @@ import { publicGet } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, fmtDate } from "@/lib/labels";
 import type { Competition } from "@/lib/types";
 import { Badge, LiveBadge, Modal, Spinner, TopBar } from "./ui";
+import { BTN_GHOST, BTN_PRIMARY, HeroDevices, Landing, LandingFooter } from "./landing/Landing";
 
 const STAFF = [
   { href: "/desk", label: "Masa tehnică", desc: "Scena, juriul, anunțuri și publicarea rezultatelor.", icon: MonitorPlay, glow: "#22d3ee" },
@@ -61,38 +62,37 @@ export function Hub() {
   return (
     <div className="flex flex-1 flex-col">
       <TopBar>
+        <a href="#oferta" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white md:block">Pentru organizatori</a>
         <Link href="/ghid" className="rounded-lg px-3 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white">Ghid</Link>
         <StaffAccess />
       </TopBar>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-12 sm:px-6 md:py-20 lg:px-8">
-        <section className="relative flex flex-col items-center text-center">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-20 px-4 py-12 sm:px-6 md:gap-28 md:py-20 lg:px-8">
+        <section className="relative grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
+          <div className="relative flex flex-col items-center text-center lg:items-start lg:text-left">
           <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-80 w-[min(900px,100%)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(124_58_237/0.35),transparent)] blur-2xl" />
           <div className="enter glow-border is-on relative inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-slate-200 backdrop-blur">
             <span className="live-dot text-rose-400" />
             Platformă Live de Jurizare &amp; Competiții
             <Sparkles className="size-3.5 text-violet-300" />
           </div>
-          <h1 className="enter mt-7 text-5xl font-black leading-[1.02] tracking-tight text-white sm:text-6xl md:text-7xl" style={{ ["--d" as string]: "80ms" }}>
+          <h1 className="enter mt-7 text-5xl font-black leading-[1.02] tracking-tight text-white sm:text-6xl xl:text-7xl" style={{ ["--d" as string]: "80ms" }}>
             Fiecare notă, <br className="hidden sm:block" />
             live pe <span className="text-gradient">ScoreStage</span>
           </h1>
           <p className="enter mt-6 max-w-2xl text-base text-slate-400 md:text-lg" style={{ ["--d" as string]: "160ms" }}>
-            Urmărește competițiile în timp real: cine e pe scenă, ordinea de intrare și cât mai e până la dansul tău. Fără cont, de pe telefon, tabletă sau TV.
+            Jurizare live pentru competiții de dans, gimnastică și talent. Părinții urmăresc gala de pe telefon, juriul notează pe tabletă, iar rezultatele și diplomele sunt gata la premiere.
           </p>
-          <div className="enter mt-8 flex flex-wrap items-center justify-center gap-3" style={{ ["--d" as string]: "240ms" }}>
-            <a href="#competitii" className="btn-shine inline-flex h-12 items-center gap-2 rounded-xl bg-[linear-gradient(135deg,#7c3aed,#4f46e5_55%,#0891b2)] px-6 font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_14px_40px_-12px_#7c3aed] transition active:scale-[0.98]">
+          <div className="enter mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
+            <a href="#competitii" className={BTN_PRIMARY}>
               <Radio className="size-4" /> Evenimente live <ArrowRight className="size-4" />
             </a>
-            <Link href="/ghid" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-6 font-medium text-slate-200 backdrop-blur transition hover:border-white/20 hover:bg-white/[0.08]">
-              <BookOpen className="size-4" /> Ghid pentru spectatori
-            </Link>
+            <a href="#oferta" className={BTN_GHOST}>
+              <Sparkles className="size-4 text-violet-300" /> Cere o ofertă
+            </a>
           </div>
-          <div className="enter mt-10 flex items-end gap-1.5" style={{ ["--d" as string]: "320ms" }} aria-hidden>
-            {[18, 30, 46, 64, 46, 30, 18].map((h, i) => (
-              <span key={i} className="w-2 rounded-full bg-[linear-gradient(180deg,#22d3ee,#7c3aed)] opacity-70" style={{ height: h, animation: `breathe ${1.4 + i * 0.15}s ease-in-out ${i * 0.1}s infinite` }} />
-            ))}
           </div>
+          <HeroDevices />
         </section>
 
 
@@ -159,8 +159,10 @@ export function Hub() {
             </ul>
           )}
         </section>
+
+        <Landing />
       </main>
-      <footer className="border-t border-white/[0.06] py-6 text-center text-xs text-slate-600">ScoreStage · PWA — se instalează pe tabletă, telefon sau desktop.</footer>
+      <LandingFooter />
     </div>
   );
 }

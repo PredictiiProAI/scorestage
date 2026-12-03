@@ -442,3 +442,7 @@ html[data-theme="light"] * {
 
 @keyframes tv-fill { from { width: 0; } to { width: 100%; } }
 @keyframes tv-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(2deg); } }
+
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.float { animation: float-y 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .float { animation: none; } }
