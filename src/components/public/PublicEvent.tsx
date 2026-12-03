@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, FileText, MapPin, MonitorPlay, Search, Star, Whistle, Wifi, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, ChevronDown, FileText, MapPin, MonitorPlay, Search, Star, Whistle, Wifi, X } from "lucide-react";
 import { FormatIcon, MedalIcon, TrophyIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore, members } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
-import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
+import { Badge, Button, Card, Input, LiveBadge, Modal, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
 import { NameSpotlight } from "../MembersLink";
 import { later } from "@/lib/client/live";
@@ -137,7 +137,7 @@ export function PublicEvent({ slug }: { slug: string }) {
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
           <Input className="h-12 pl-11" placeholder="Caută nume, club sau nr.…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <Filters data={data} f={f} setF={setF} favCount={data.entries.filter(fav.isFav).length} />
+        <Filters data={data} f={f} setF={setF} favCount={data.entries.filter(fav.isFav).length} fav={fav} />
         <Tabs
           value={tab}
           onChange={setTab}
@@ -164,7 +164,7 @@ function matches(e: Entry, q: string) {
   return !s || norm([e.entry_name, e.club_name, e.coach_name ?? "", e.participants.join(" "), String(e.start_number ?? "")].join(" ")).includes(s);
 }
 
-function Filters({ data, f, setF, favCount }: { data: PublicData; f: Filter; setF: (f: Filter) => void; favCount: number }) {
+function Filters({ data, f, setF, favCount, fav }: { data: PublicData; f: Filter; setF: (f: Filter) => void; favCount: number; fav: FavApi }) {
   const uniq = (k: "age_group" | "level" | "format") => [...new Set(data.entries.map((e) => e[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, "ro", { numeric: true }));
   const clubs = [...new Set(data.entries.map((e) => e.club_name).filter((x): x is string => !!x))].sort((x, y) => x.localeCompare(y, "ro"));
   const groups = [
@@ -187,13 +187,71 @@ function Filters({ data, f, setF, favCount }: { data: PublicData; f: Filter; set
         </span>
       ))}
       <span className="flex shrink-0 items-center gap-1.5 border-l border-white/10 pl-1.5">
-        <select aria-label="Club" value={f.club ?? ""} onChange={(e) => setF({ ...f, club: e.target.value || undefined })} className={cx(chip(!!f.club, "bg-emerald-500 text-white ring-emerald-300"), "max-w-[12rem] appearance-none truncate pr-3")}>
-          <option value="">Toate cluburile</option>
-          {clubs.map((x) => <option key={x} value={x}>{x}</option>)}
-        </select>
+        <ClubPicker clubs={clubs} entries={data.entries} value={f.club} onChange={(club) => setF({ ...f, club })} fav={fav} className={chip(!!f.club, "bg-emerald-500 text-white ring-emerald-300")} />
         {any && <button type="button" onClick={() => setF({})} className={chip(false, "")}><X className="mr-0.5 inline size-3.5 -translate-y-px" />Resetează</button>}
       </span>
     </div>
+  );
+}
+
+function ClubPicker({ clubs, entries, value, onChange, fav, className }: { clubs: string[]; entries: Entry[]; value?: string; onChange: (club?: string) => void; fav: FavApi; className: string }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const count = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of entries) if (e.club_name) m.set(e.club_name, (m.get(e.club_name) ?? 0) + 1);
+    return m;
+  }, [entries]);
+  const shown = clubs.filter((c) => !q.trim() || norm(c).includes(norm(q.trim())));
+  const followed = shown.filter((c) => fav.favs.clubs.includes(c));
+  const rest = shown.filter((c) => !fav.favs.clubs.includes(c));
+  const pick = (c?: string) => { onChange(c); setOpen(false); setQ(""); };
+  const initials = (c: string) => c.replace(/[„”"“_,.]/g, " ").split(/\s+/).filter((w) => w && /^[\p{Lu}]/u.test(w)).slice(0, 2).map((w) => w[0]).join("") || c[0]?.toUpperCase();
+  const Row = ({ c }: { c: string }) => {
+    const on = value === c;
+    const starred = fav.favs.clubs.includes(c);
+    return (
+      <li className={cx("flex items-center gap-3 rounded-2xl p-2 transition", on ? "bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/40" : "hover:bg-white/[0.05]")}>
+        <button type="button" onClick={() => pick(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#7c3aed,#22d3ee)] text-sm font-black text-white">{initials(c)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold leading-snug text-white">{c}</span>
+            <span className="text-xs text-slate-400">{count.get(c) ?? 0} {count.get(c) === 1 ? "dans" : "dansuri"}</span>
+          </span>
+          {on && <Check className="size-5 shrink-0 text-emerald-400" />}
+        </button>
+        <StarButton on={starred} onClick={() => fav.toggle("clubs", c)} label={starred ? "Nu mai urmări clubul" : "Urmărește clubul"} />
+      </li>
+    );
+  };
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className={cx(className, "flex max-w-[14rem] items-center gap-1")}>
+        <Building2 className="size-3.5 shrink-0" /><span className="truncate">{value ?? "Toate cluburile"}</span><ChevronDown className="size-3.5 shrink-0 opacity-70" />
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} dismissable sheet title={<span className="flex items-center gap-2"><Building2 className="size-5 text-emerald-400" /> Alege clubul</span>}>
+        <div className="relative mb-3">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Caută printre ${clubs.length} cluburi`} className="pl-9" />
+        </div>
+        <ul className="flex flex-col gap-1">
+          {!q.trim() && (
+            <li>
+              <button type="button" onClick={() => pick(undefined)} className={cx("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition", !value ? "bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/40" : "hover:bg-white/[0.05]")}>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.08] text-slate-200"><Building2 className="size-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block font-semibold text-white">Toate cluburile</span><span className="text-xs text-slate-400">{entries.length} dansuri</span></span>
+                {!value && <Check className="size-5 shrink-0 text-emerald-400" />}
+              </button>
+            </li>
+          )}
+          {followed.length > 0 && <li className="px-2 pb-1 pt-3 text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">Urmărite de tine</li>}
+          {followed.map((c) => <Row key={c} c={c} />)}
+          {followed.length > 0 && rest.length > 0 && <li className="px-2 pb-1 pt-3 text-[11px] font-black uppercase tracking-[0.2em] text-slate-500">Toate</li>}
+          {rest.map((c) => <Row key={c} c={c} />)}
+          {!shown.length && <li className="p-6 text-center text-sm text-slate-400">Niciun club nu se potrivește.</li>}
+        </ul>
+      </Modal>
+    </>
   );
 }
 
