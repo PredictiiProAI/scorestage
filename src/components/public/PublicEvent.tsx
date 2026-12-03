@@ -160,9 +160,9 @@ function PdfButtons({ data, e, awardName }: { data: PublicData; e: Entry; awardN
     try { await fn(); } finally { setBusy(null); }
   };
   return (
-    <div className="flex gap-1">
-      {!awardName && <Button size="sm" variant="ghost" loading={busy === "s"} onClick={() => go("s", () => downloadScoresheet(pdfInput(data, e)))} title="Fișă de notare PDF"><Download className="size-4" /> Fișă</Button>}
-      <Button size="sm" variant="ghost" loading={busy === "c"} onClick={() => go("c", () => downloadCertificate({ ...pdfInput(data, e), awardName }))} title="Diplomă PDF"><Award className="size-4" /> Diplomă</Button>
+    <div className="flex gap-2">
+      {!awardName && <Button size="sm" variant="secondary" loading={busy === "s"} onClick={() => go("s", () => downloadScoresheet(pdfInput(data, e)))} title="Fișă de notare PDF"><Download className="size-4" /> Fișă</Button>}
+      <Button size="sm" variant="secondary" loading={busy === "c"} onClick={() => go("c", () => downloadCertificate({ ...pdfInput(data, e), awardName }))} title="Diplomă PDF"><Award className="size-4" /> Diplomă</Button>
     </div>
   );
 }
@@ -179,22 +179,33 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
   return (
     <div className="flex flex-col gap-3">
       {shown.map(({ k, list }) => (
-        <Card key={k} title={categoryLabel(k)}>
-          <ul>
-            {list.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center gap-3 border-t border-white/[0.07] py-2 first:border-0">
-                <span className={cx("flex size-10 items-center justify-center rounded-full font-black ring-1 ring-white/15", (thresholds ? rankOf(e)?.tier : e.computed_place) === 1 ? "bg-gradient-to-br from-[#fde68a] to-amber-500 text-black shadow-[0_0_20px_-4px_rgb(251_191_36)]" : (thresholds ? rankOf(e)?.tier : e.computed_place) === 2 ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_16px_-6px_rgb(226_232_240)]" : (thresholds ? rankOf(e)?.tier : e.computed_place) === 3 ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_16px_-6px_rgb(180_83_9)]" : "bg-white/[0.06]")}>
-                  {thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="line-clamp-2 break-words font-medium">#{e.start_number ?? "—"} {e.entry_name}</div>
-                  <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>
-                </div>
-                {thresholds && e.placement_label && <Badge className="bg-[var(--accent)] text-white">{e.placement_label}</Badge>}
-                <span className="tabular w-16 text-right font-semibold">{fmtScore(e.final_score ?? null, 3)}</span>
-                <PdfButtons data={data} e={e} />
-              </li>
-            ))}
+        <Card key={k} title={<span className="flex items-center gap-2"><TrophyIcon className="size-6" /> {categoryLabel(k)}</span>}>
+          <ul className="flex flex-col gap-2.5">
+            {list.map((e) => {
+              const tier = thresholds ? rankOf(e)?.tier : e.computed_place;
+              return (
+                <li key={e.id} className={cx("rounded-2xl border p-3 sm:p-4", tier === 1 ? "border-amber-400/30 bg-amber-500/[0.07]" : "border-white/[0.08] bg-white/[0.03]")}>
+                  <div className="flex items-start gap-3">
+                    <span className={cx("tabular flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-black ring-1 ring-white/15", tier === 1 ? "bg-gradient-to-br from-[#fde68a] to-amber-500 text-black shadow-[0_0_20px_-4px_rgb(251_191_36)]" : tier === 2 ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_16px_-6px_rgb(226_232_240)]" : tier === 3 ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_16px_-6px_rgb(180_83_9)]" : "bg-white/[0.06]")}>
+                      {thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-tight text-white"><span className="text-violet-300">#{e.start_number ?? "—"}</span> {e.entry_name}</div>
+                        <span className="tabular shrink-0 rounded-xl bg-white/[0.08] px-2.5 py-1 text-lg font-black leading-none text-white">{fmtScore(e.final_score ?? null, 3)}</span>
+                      </div>
+                      <MembersLink entry={e} prominent />
+                      {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
+                      {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
+                    {thresholds && e.placement_label ? <Badge className="bg-[var(--accent)] px-3 py-1 text-sm text-white">{e.placement_label}</Badge> : <span />}
+                    <PdfButtons data={data} e={e} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       ))}
@@ -214,12 +225,12 @@ function Awards({ data }: { data: PublicData }) {
             {a.winners.map((id) => {
               const e = byId.get(id);
               return e ? (
-                <li key={id} className="flex items-center gap-2 border-t border-white/[0.07] py-2 first:border-0">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold">#{e.start_number ?? "—"} {e.entry_name}</div>
-                    <div className="text-xs text-slate-500">{clubCoach(e)}</div>
-                  </div>
-                  <PdfButtons data={data} e={e} awardName={a.name} />
+                <li key={id} className="border-t border-white/[0.07] py-3 first:border-0 first:pt-0">
+                  <div className="break-words text-[17px] font-bold leading-snug text-white"><span className="text-violet-300">#{e.start_number ?? "—"}</span> {e.entry_name}</div>
+                  <MembersLink entry={e} prominent />
+                  {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
+                  {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
+                  <div className="mt-2 flex justify-end"><PdfButtons data={data} e={e} awardName={a.name} /></div>
                 </li>
               ) : null;
             })}
