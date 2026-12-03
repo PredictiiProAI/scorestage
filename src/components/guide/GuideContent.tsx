@@ -21,28 +21,27 @@ export function Topic({ title, open, children }: { title: string; open?: boolean
 
 export function PublicGuide() {
   return (
-    <Section id="public" title="Public (spectatori, părinți, cluburi)" intro="Nu e nevoie de cont. Pagina publică apare doar când competiția e „Live” sau „Încheiată”.">
-      <Topic title="Unde găsesc competiția">
+    <Section id="public" title="Public (spectatori, părinți, cluburi)" intro="Nu e nevoie de cont sau aplicație. Pagina galei se deschide din codul QR sau din linkul primit de la club.">
+      <Topic title="Cum urmăresc gala">
         <ul>
-          <li>Pe prima pagină, la <b>Competiții</b>, sau direct la adresa primită de la organizator: <b>/e/nume-competiție</b>.</li>
-          <li><b>Acum pe scenă</b> arată cine evoluează în acest moment; se actualizează singur.</li>
+          <li><b>Acum pe scenă</b>: dansul care evoluează acum. Pagina se actualizează singură.</li>
+          <li><b>Ordine de intrare</b>: dansurile grupate pe categorii. Cele încheiate au bifă, iar următorul are eticheta „Urmează”.</li>
+          <li><b>Progresul galei</b>: câte dansuri au evoluat din total.</li>
+          <li><b>Căutare și filtre</b>: după nume, club, număr de start, vârstă, nivel sau format.</li>
         </ul>
       </Topic>
-      <Topic title="Ordine de intrare, rezultate, premii">
+      <Topic title="Urmărește (★)">
         <ul>
-          <li><b>Ordine de intrare</b>: lista completă a participanților, cu căutare după nume, club sau număr de start.</li>
-          <li><b>Rezultate</b>: apar pe categorii (grupă de vârstă · nivel · format), doar după ce masa tehnică publică acea categorie.</li>
-          <li><b>Premii speciale</b>: apar după ce masa tehnică le publică.</li>
+          <li>Apasă ★ pe un dans sau „Urmărește clubul”. Dansul apare sus, la „Urmărite de tine”, cu „Mai sunt N dansuri”, „Urmează pe scenă!” sau „Acum pe scenă!”.</li>
+          <li>Steaua se salvează doar pe telefonul tău.</li>
         </ul>
       </Topic>
-      <Topic title="Fișă de notare și diplomă (PDF)">
+      <Topic title="Rezultate, fișe și diplome">
         <ul>
-          <li>La un rezultat publicat: <b>Fișă</b> descarcă notele pe criterii, iar <b>Diplomă</b> descarcă diploma participantului.</li>
-          <li>La premiile speciale se descarcă diploma premiului.</li>
+          <li>Notele, clasamentele și premiile speciale se anunță la festivitatea de premiere. Până atunci nu apar pe pagină.</li>
+          <li>Fișele tehnice și diplomele sunt confidențiale. Organizatorul le trimite antrenorului fiecărui club după competiție.</li>
+          <li>Pentru greșeli la nume sau întrebări despre note, contactați antrenorul clubului.</li>
         </ul>
-      </Topic>
-      <Topic title="Ecranul TV (broadcast)">
-        <p>Butonul <b>Ecran</b> (pe calculator) deschide afișajul pentru proiector/TV: cine e pe scenă, cine urmează și rezultatele publicate. Folosește <b>Ecran complet</b>.</p>
       </Topic>
     </Section>
   );

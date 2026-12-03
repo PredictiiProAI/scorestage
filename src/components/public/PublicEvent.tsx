@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Check, Download, FileText, MapPin, MonitorPlay, Search, Star, Whistle, Wifi, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, FileText, MapPin, MonitorPlay, Search, Star, Whistle, Wifi, X } from "lucide-react";
 import { FormatIcon, MedalIcon, TrophyIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore, members } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
@@ -292,31 +291,6 @@ function RunOrder({ data, pick, visOf, fav }: { data: PublicData; pick: (e: Entr
   );
 }
 
-function pdfInput(data: PublicData, e: Entry) {
-  return {
-    competition: data.competition,
-    criteria: data.criteria,
-    seats: data.seats,
-    entry: e,
-    scores: data.scores.filter((s) => s.entry_id === e.id),
-    ...diplomaRank(data.competition, e),
-  };
-}
-
-function PdfButtons({ data, e, awardName }: { data: PublicData; e: Entry; awardName?: string }) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const go = async (k: string, fn: () => Promise<void>) => {
-    setBusy(k);
-    try { await fn(); } finally { setBusy(null); }
-  };
-  return (
-    <div className="flex gap-2">
-      {!awardName && <Button size="sm" variant="secondary" loading={busy === "s"} onClick={() => go("s", () => downloadScoresheet(pdfInput(data, e)))} title="Fișă de notare PDF"><Download className="size-4" /> Fișă</Button>}
-      <Button size="sm" variant="secondary" loading={busy === "c"} onClick={() => go("c", () => downloadCertificate({ ...pdfInput(data, e), awardName }))} title="Diplomă PDF"><Award className="size-4" /> Diplomă</Button>
-    </div>
-  );
-}
-
 function Results({ data, cats, pick }: { data: PublicData; cats: string[]; pick: (e: Entry) => boolean }) {
   const thresholds = data.competition.placement_mode === "thresholds";
   const rankOf = (e: PublicData["entries"][number]) => (thresholds ? thresholdTier(e.placement_label, data.thresholds) : null);
@@ -353,7 +327,6 @@ function Results({ data, cats, pick }: { data: PublicData; cats: string[]; pick:
                     footer={
                       <>
                         {thresholds && e.placement_label ? <PlacePill tier={tier} label={e.placement_label} /> : !thresholds && e.computed_place ? <PlacePill tier={tier} label={`Locul ${e.computed_place}`} /> : <span />}
-                        <PdfButtons data={data} e={e} />
                       </>
                     }
                   />
@@ -480,7 +453,7 @@ function Awards({ data }: { data: PublicData }) {
               const e = byId.get(id);
               return e ? (
                 <li key={id} className="mt-3 first:mt-0">
-                  <EntryCard e={e} lead={<MedalArt tier={1} />} kicker={`Nr. ${e.start_number ?? "—"}`} chips footer={<span className="ml-auto"><PdfButtons data={data} e={e} awardName={a.name} /></span>} />
+                  <EntryCard e={e} lead={<MedalArt tier={1} />} kicker={`Nr. ${e.start_number ?? "—"}`} chips  />
                 </li>
               ) : null;
             })}
