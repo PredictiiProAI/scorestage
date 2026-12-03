@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Maximize } from "lucide-react";
-import { PodiumIllustration, StageIllustration, TrophyIcon } from "../DanceIcons";
+import { StageIllustration, TrophyIcon } from "../DanceIcons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members, membersShort } from "@/lib/labels";
@@ -11,6 +11,7 @@ import { later } from "@/lib/client/live";
 import { usePublicEvent } from "./usePublicEvent";
 import { ScreenQr } from "../PublicQr";
 import { NameSpotlight, NamesGrid } from "../MembersLink";
+import { TvShowcase } from "./TvShowcase";
 
 export function BroadcastScreen({ slug }: { slug: string }) {
   const router = useRouter();
@@ -172,10 +173,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
               )}
             </div>
           ) : (
-            <div className="m-auto flex flex-col items-center gap-5 text-center">
-              <PodiumIllustration className="w-40 opacity-90 sm:w-64" />
-              <div className="text-xl font-semibold text-slate-400 sm:text-3xl">Rezultatele vor fi afișate după publicare.</div>
-            </div>
+            <TvShowcase data={data} slug={slug} active={active} next={upcoming[0] ?? null} />
           )}
         </section>
       </div>

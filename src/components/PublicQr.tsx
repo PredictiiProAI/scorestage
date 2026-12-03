@@ -7,7 +7,7 @@ import { Button, Modal } from "./ui";
 
 const publicUrl = (slug: string) => `${window.location.origin}/e/${slug}`;
 
-function useQr(slug: string, width: number) {
+export function useQr(slug: string, width: number) {
   const [img, setImg] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
