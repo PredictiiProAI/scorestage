@@ -27,14 +27,14 @@ export function BroadcastScreen({ slug }: { slug: string }) {
     if (!data) return [];
     const cats = [...new Set(data.entries.map(categoryKey))].filter((k) => visOf(k) === "published");
     const thresholds = data.competition.placement_mode === "thresholds";
-    const out: { title: string; rows: { place: string; rank: string; name: string; sub: string; score: string }[] }[] = [];
+    const out: { title: string; rows: { place: string; rank: string; name: string; who: string; sub: string; label: string | null; score: string }[] }[] = [];
     for (const k of cats) {
       const list = data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null).sort((a, b) => a.computed_place! - b.computed_place!).slice(0, 6);
-      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, sub: [clubCoach(e), e.placement_label].filter(Boolean).join(" · "), score: fmtScore(e.final_score ?? null, 3) }; }) });
+      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, who: membersShort(e), sub: clubCoach(e), label: thresholds ? (e.placement_label ?? null) : null, score: fmtScore(e.final_score ?? null, 3) }; }) });
     }
     const byId = new Map(data.entries.map((e) => [e.id, e]));
     for (const a of data.awards) {
-      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", sub: clubCoach(byId.get(id) ?? {}), score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
+      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", who: byId.get(id) ? membersShort(byId.get(id)!) : "", sub: clubCoach(byId.get(id) ?? {}), label: a.prize_label ?? null, score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
     }
     return out;
   }, [data, visOf]);
@@ -143,15 +143,22 @@ export function BroadcastScreen({ slug }: { slug: string }) {
               <div className="reveal mb-6 flex items-center gap-3 text-2xl font-black sm:gap-4 sm:text-4xl tracking-tight">
                 <TrophyIcon className="size-9 sm:size-12 drop-shadow-[0_0_16px_rgb(251_191_36/0.6)]" /> <span className="led truncate">{panel.title}</span>
               </div>
-              <ul className="flex flex-col gap-4">
+              <ul className="flex flex-col gap-2.5 sm:gap-3">
                 {panel.rows.map((r, i) => (
-                  <li key={i} className={cx("reveal flex items-center gap-3 rounded-2xl p-3 ring-1 sm:gap-5 sm:p-4", r.rank === "1" ? "bg-amber-400/10 ring-amber-300/40" : "bg-white/[0.04] ring-white/10")} style={{ ["--d" as string]: `${200 + i * 140}ms` }}>
-                    <span className={cx("flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-black sm:size-16 sm:text-4xl", medal(r.rank))}>{r.place}</span>
+                  <li key={i} className={cx("reveal flex items-center gap-3 rounded-2xl p-2.5 ring-1 sm:gap-4 sm:px-4 sm:py-2.5", r.rank === "1" ? "bg-amber-400/10 ring-amber-300/40" : "bg-white/[0.04] ring-white/10")} style={{ ["--d" as string]: `${200 + i * 140}ms` }}>
+                    {["1", "2", "3"].includes(r.rank) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/art/medal${r.rank}.webp`} alt={r.place} className="size-12 shrink-0 object-contain drop-shadow-[0_8px_18px_rgb(0_0_0/0.5)] sm:size-16" />
+                    ) : <span className={cx("flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-black sm:size-16 sm:text-4xl", medal(r.rank))}>{r.place}</span>}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-lg font-bold sm:text-3xl">{r.name}</div>
-                      <div className="truncate text-sm text-slate-400 sm:text-xl">{r.sub}</div>
+                      <div className="truncate text-lg font-black tracking-tight sm:text-2xl xl:text-3xl">{r.name}</div>
+                      {r.who && <div className="truncate text-sm font-semibold text-slate-200 sm:text-lg">{r.who}</div>}
+                      <div className="truncate text-sm text-slate-400 sm:text-base">{r.sub}</div>
                     </div>
-                    <span className="tabular led shrink-0 text-2xl font-black sm:text-4xl">{r.score}</span>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      <span className="tabular led text-2xl font-black leading-none sm:text-4xl">{r.score}</span>
+                      {r.label && <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-black uppercase tracking-wide sm:text-base", medal(r.rank))}>{r.label}</span>}
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
-import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members } from "@/lib/labels";
+import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore, members } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
@@ -35,7 +35,7 @@ export function PublicEvent({ slug }: { slug: string }) {
   const publishedCats = [...new Set(data.entries.map(categoryKey))].filter((k) => visOf(k) === "published");
   return (
     <div className="flex flex-1 flex-col" style={{ ["--accent" as string]: c.accent_color }}>
-      <header className="relative overflow-hidden border-b border-white/[0.07] px-4 py-8 sm:px-6 lg:px-8">
+      <header className="relative overflow-hidden border-b border-white/[0.07] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_120%_at_20%_0%,color-mix(in_srgb,var(--accent)_40%,transparent),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
         <div className="enter mx-auto flex max-w-5xl items-center gap-4">
@@ -46,7 +46,7 @@ export function PublicEvent({ slug }: { slug: string }) {
           )}
           <div className="min-w-0 flex-1">
             <div className="mb-1">{c.status === "live" ? <LiveBadge /> : null}</div>
-            <h1 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">{c.name}</h1>
+            <h1 className="text-[26px] font-black leading-tight tracking-tight text-white [text-wrap:balance] sm:text-4xl">{c.name}</h1>
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-300 [&>span]:rounded-full [&>span]:bg-white/[0.06] [&>span]:px-2.5 [&>span]:py-1 [&>span]:ring-1 [&>span]:ring-white/10">
               {c.event_date && <span className="flex items-center gap-1"><CalendarDays className="size-4" /> {fmtDate(c.event_date)}</span>}
               {c.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {c.location}</span>}
@@ -61,21 +61,31 @@ export function PublicEvent({ slug }: { slug: string }) {
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
         {c.status === "completed" && <Notice kind="success">Competiția s-a încheiat. Mulțumim tuturor participanților!</Notice>}
         {active && (
-          <div key={active.id} className="glass stage-card enter p-5">
-            <LiveBadge label="Acum pe scenă" />
-            <div className="mt-3 flex items-center gap-4">
-              <span className="tabular rounded-2xl bg-[var(--accent)] px-4 py-2 text-3xl font-black text-white shadow-[0_10px_40px_-8px_var(--accent)]">#{active.start_number ?? "—"}</span>
+          <div key={active.id} className="glass stage-card enter relative overflow-hidden p-4 sm:p-5">
+            <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[var(--accent)] opacity-25 blur-3xl" />
+            <div className="relative flex items-center justify-between gap-2">
+              <LiveBadge label="Acum pe scenă" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{ENTRY_STATUS_LABEL[active.status]}</span>
+            </div>
+            <div className="relative mt-4 flex items-center gap-3 sm:gap-4">
+              <span className="tabular flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-[linear-gradient(135deg,var(--accent),#c026d3)] font-black leading-none text-white shadow-[0_10px_40px_-8px_var(--accent)]"><span className="text-[9px] font-bold uppercase tracking-[0.18em] opacity-80">nr.</span><span className="text-2xl">{active.start_number ?? "—"}</span></span>
               <div className="min-w-0 flex-1">
-                <div className="text-2xl font-bold tracking-tight text-white">{active.entry_name}</div>
-                {active.status === "on_floor" && members(active).length > 3 ? (
-                  <NameSpotlight items={members(active)} className="my-2" />
-                ) : members(active).length > 0 && <div className="mt-1 text-[15px] font-semibold text-slate-100">{members(active).join(", ")}</div>}
-                {clubCoach(active) && <div className="text-sm text-slate-400">{clubCoach(active)}</div>}
-                <div className="text-sm font-medium text-slate-300">{categoryLabel(categoryKey(active))}</div>
+                <div className="break-words text-[24px] font-black leading-tight tracking-tight text-white sm:text-3xl">{active.entry_name}</div>
+                <CategoryChips k={categoryKey(active)} e={active} className="mt-2" />
               </div>
             </div>
+            {active.status === "on_floor" && members(active).length > 3 ? (
+              <div className="relative mt-4 rounded-2xl bg-white/[0.05] p-3 ring-1 ring-inset ring-white/[0.08]"><NameSpotlight items={members(active)} /></div>
+            ) : <div className="relative"><Athletes e={active} /></div>}
+            {(active.club_name || active.coach_name) && (
+              <div className="relative mt-3 grid gap-1.5 text-[13px]">
+                {active.club_name && <div className="flex items-start gap-2"><Building2 className="mt-0.5 size-4 shrink-0 text-slate-500" /><span className="min-w-0 break-words font-medium text-slate-200">{active.club_name}</span></div>}
+                {active.coach_name && <div className="flex items-start gap-2"><Whistle className="mt-0.5 size-4 shrink-0 text-slate-500" /><span className="shrink-0 text-slate-500">Antrenor</span><span className="min-w-0 break-words font-medium text-slate-200">{active.coach_name}</span></div>}
+              </div>
+            )}
           </div>
         )}
+        <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b border-white/[0.06] bg-[color-mix(in_srgb,var(--background)_82%,transparent)] px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
           <Input className="h-12 pl-11" placeholder="Caută nume, club sau nr.…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -89,6 +99,7 @@ export function PublicEvent({ slug }: { slug: string }) {
             { id: "awards", label: `Premii speciale (${data.awards.length})`, icon: <MedalIcon className="size-5" /> },
           ]}
         />
+        </div>
         <div key={tab} className="contents">
         {tab === "live" && <RunOrder data={data} q={q} visOf={visOf} />}
         {tab === "results" && <Results data={data} cats={publishedCats} q={q} />}
