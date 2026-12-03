@@ -704,3 +704,73 @@ async function drawCertificate(doc: JsPDF, p: CertificateInput, cache?: ImageCac
   doc.setTextColor(150, 145, 130);
   doc.text(`ScoreStage · ${window.location.host}`, W / 2, H - 16.5, { align: "center" });
 }
+
+/** Fișe goale pe hârtie, câte una pentru fiecare jurat, în ordinea de intrare — rezervă dacă platforma nu merge. */
+export async function downloadPaperSheets(c: PdfInput["competition"], criteria: Criterion[], seats: PublicSeat[], entries: Entry[]) {
+  const doc = await newDoc("l");
+  const list = [...entries].sort((a, b) => a.run_order - b.run_order);
+  const crit = [...criteria].sort((a, b) => a.sort_order - b.sort_order);
+  const W = doc.internal.pageSize.getWidth();
+  const x0 = 10;
+  const tw = W - 20;
+  const nrW = 14;
+  const valW = 21;
+  const nameW = tw - nrW - valW * (crit.length + 2);
+  const rowH = 9.5;
+  const perPage = 16;
+  const pages = Math.max(1, Math.ceil(list.length / perPage));
+  const sorted = [...seats].sort((a, b) => a.seat_number - b.seat_number);
+  sorted.forEach((s, si) => {
+    for (let pi = 0; pi < pages; pi++) {
+      if (si > 0 || pi > 0) doc.addPage("a4", "l");
+      header(doc, c, `Fișă de jurizare pe hârtie · Jurat ${s.seat_number}${s.judge_name ? `: ${s.judge_name}` : ""} · pagina ${pi + 1}/${pages}`);
+      let y = 32;
+      doc.setFillColor(235, 235, 240);
+      doc.rect(x0, y, tw, 11, "F");
+      doc.setFont("Noto", "bold");
+      doc.setFontSize(8.5);
+      doc.text("Nr.", x0 + nrW / 2, y + 6.5, { align: "center" });
+      doc.text("Dans · categorie", x0 + nrW + 2, y + 6.5);
+      const cols = [...crit.map((cr) => [cr.short_name || cr.name, `${fmtScore(cr.min_score)}–${fmtScore(cr.max_score)}`]), ["Penalizări", ""], ["Total", ""]];
+      cols.forEach(([t, r], i) => {
+        const cx = x0 + nrW + nameW + valW * i + valW / 2;
+        let fs = 8.5;
+        doc.setFontSize(fs);
+        while (doc.getTextWidth(t) > valW - 2 && fs > 6.5) doc.setFontSize((fs -= 0.5));
+        doc.text(doc.splitTextToSize(t, valW - 2)[0], cx, y + (r ? 4.5 : 6.5), { align: "center" });
+        doc.setFontSize(8.5);
+        if (r) {
+          doc.setFont("Noto", "normal");
+          doc.text(r, cx, y + 9.3, { align: "center" });
+          doc.setFont("Noto", "bold");
+        }
+      });
+      y += 11;
+      doc.setDrawColor(170, 170, 180);
+      for (const e of list.slice(pi * perPage, (pi + 1) * perPage)) {
+        doc.rect(x0, y, tw, rowH);
+        doc.setFont("Noto", "bold");
+        doc.setFontSize(10);
+        doc.text(String(e.start_number ?? "—"), x0 + nrW / 2, y + 6, { align: "center" });
+        doc.setFontSize(8.5);
+        doc.text(doc.splitTextToSize(e.entry_name, nameW - 4)[0], x0 + nrW + 2, y + 4);
+        doc.setFont("Noto", "normal");
+        doc.setFontSize(7.5);
+        doc.text(doc.splitTextToSize([categoryLabel(categoryKey(e)), e.club_name].filter(Boolean).join(" · "), nameW - 4)[0], x0 + nrW + 2, y + 8);
+        for (let i = 0; i <= cols.length; i++) {
+          const lx = x0 + nrW + nameW + valW * i;
+          doc.line(lx, y, lx, y + rowH);
+        }
+        doc.line(x0 + nrW, y, x0 + nrW, y + rowH);
+        y += rowH;
+      }
+      doc.setFontSize(9);
+      doc.setTextColor(90, 90, 100);
+      doc.text("Notează fiecare criteriu în limitele indicate. Masa tehnică introduce notele în platformă cu „Notă de rezervă”.", x0, 200);
+      doc.setTextColor(20, 20, 20);
+      doc.line(W - 80, 196, W - 10, 196);
+      doc.text(`Semnătura juratului ${s.seat_number}`, W - 45, 201, { align: "center" });
+    }
+  });
+  doc.save(`fise-hartie-${fileName(c.name)}.pdf`);
+}

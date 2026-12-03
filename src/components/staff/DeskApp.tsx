@@ -13,6 +13,7 @@ import { GuideButton } from "../guide/GuideButton";
 import { LogoutButton, StaffGate } from "../StaffGate";
 import { Badge, Button, Card, Input, LiveBadge, LiveDot, Modal, Notice, Segmented, Spinner, Tabs, TopBar, ask, confirmDialog, cx } from "../ui";
 import { CompetitionPicker, useCompetitionList } from "./CompetitionPicker";
+import { BackupButtons } from "./BackupButtons";
 import { ClubPacksButton, DiplomasButton } from "./DiplomasButton";
 import { SeatsPanel, isOnline } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
@@ -86,6 +87,7 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
         <PublicQrButton slug={c.slug} name={c.name} />
         <DiplomasButton bundle={bundle} />
         <ClubPacksButton bundle={bundle} />
+        <BackupButtons bundle={bundle} />
       </div>
       {c.status === "draft" && <Notice kind="warning">Competiția este „Ciornă”: pagina publică nu este vizibilă. Treci pe „Live” la start.</Notice>}
       {(computed.podiumTies.length > 0 || bundle.tieBreaks.some((t) => t.status === "open")) && tab !== "ties" && (

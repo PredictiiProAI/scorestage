@@ -13,6 +13,7 @@ import { GuideButton } from "../guide/GuideButton";
 import { LogoutButton, StaffGate, type StaffInfo } from "../StaffGate";
 import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, confirmDialog, cx } from "../ui";
 import { CompetitionForm } from "./CompetitionForm";
+import { BackupButtons } from "./BackupButtons";
 import { ClubPacksButton, DiplomasButton } from "./DiplomasButton";
 import { RulebookImport } from "./RulebookImport";
 import { useCompetitionList } from "./CompetitionPicker";
@@ -128,6 +129,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
         <PublicQrButton slug={c.slug} name={c.name} />
         <DiplomasButton bundle={bundle} />
         <ClubPacksButton bundle={bundle} />
+        <BackupButtons bundle={bundle} />
       </div>
       <Tabs
         value={tab}
