@@ -13,7 +13,7 @@ import { GuideButton } from "../guide/GuideButton";
 import { LogoutButton, StaffGate, type StaffInfo } from "../StaffGate";
 import { Badge, Button, Card, LiveBadge, Notice, Spinner, Tabs, TopBar, confirmDialog, cx } from "../ui";
 import { CompetitionForm } from "./CompetitionForm";
-import { DiplomasButton } from "./DiplomasButton";
+import { ClubPacksButton, DiplomasButton } from "./DiplomasButton";
 import { RulebookImport } from "./RulebookImport";
 import { useCompetitionList } from "./CompetitionPicker";
 import { EntriesPanel } from "./EntriesPanel";
@@ -127,6 +127,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
         <a href={`/e/${c.slug}`} target="_blank" rel="noreferrer" className="rounded-lg bg-white/[0.05] px-2.5 py-1 font-mono text-xs text-cyan-300 ring-1 ring-white/10 transition hover:bg-white/10">/e/{c.slug}</a>
         <PublicQrButton slug={c.slug} name={c.name} />
         <DiplomasButton bundle={bundle} />
+        <ClubPacksButton bundle={bundle} />
       </div>
       <Tabs
         value={tab}

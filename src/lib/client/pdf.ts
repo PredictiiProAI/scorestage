@@ -100,6 +100,23 @@ function header(doc: JsPDF, c: PdfInput["competition"], title: string) {
 
 export async function downloadScoresheet(p: PdfInput) {
   const doc = await newDoc("p");
+  await drawScoresheet(doc, p);
+  doc.save(`fisa-${p.entry.start_number ?? ""}-${fileName(p.entry.entry_name)}.pdf`);
+}
+
+/** Un singur PDF cu fișele de notare, fiecare pornind pe o pagină nouă. */
+export async function downloadScoresheets(list: PdfInput[], name: string, onProgress?: (done: number, total: number) => void) {
+  const doc = await newDoc("p");
+  for (let i = 0; i < list.length; i++) {
+    if (i > 0) doc.addPage("a4", "p");
+    await drawScoresheet(doc, list[i]);
+    onProgress?.(i + 1, list.length);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  doc.save(`fise-${fileName(name)}.pdf`);
+}
+
+async function drawScoresheet(doc: JsPDF, p: PdfInput) {
   const { entry, criteria, scores, competition: c } = p;
   header(doc, c, "Fișă de notare");
   let y = 34;
@@ -170,7 +187,6 @@ export async function downloadScoresheet(p: PdfInput) {
     doc.setFont("Noto", "normal");
     if (j.judge_title) doc.text(doc.splitTextToSize(j.judge_title, cw - 6)[0], x, y + 27);
   }
-  doc.save(`fisa-${entry.start_number ?? ""}-${fileName(entry.entry_name)}.pdf`);
 }
 
 type Tier = "gold" | "silver" | "bronze" | "accent";
