@@ -6,8 +6,8 @@ import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalL
 import { JuryIcon, TrophyIcon } from "../DanceIcons";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
-import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, VISIBILITY_LABEL, clubCoach, fmtScore, members } from "@/lib/labels";
-import type { CompetitionBundle, Entry, EntryStatus, Visibility } from "@/lib/types";
+import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, clubCoach, fmtScore, members } from "@/lib/labels";
+import type { CompetitionBundle, Entry, EntryStatus } from "@/lib/types";
 import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
 import { LogoutButton, StaffGate } from "../StaffGate";
@@ -17,6 +17,7 @@ import { BackupButtons } from "./BackupButtons";
 import { ClubPacksButton, DiplomasButton } from "./DiplomasButton";
 import { SeatsPanel, isOnline } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
+import { PublishBoard, categoryStates, useReadyNotifications } from "./PublishBoard";
 
 type Tab = "floor" | "judges" | "results" | "ties" | "alerts";
 type Run = (a: string, b?: Record<string, unknown>, k?: string) => Promise<unknown>;
@@ -70,6 +71,9 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
     [c, bundle],
   );
   const pending = bundle.seats.filter((s) => s.status === "pending").length;
+  const cats = useMemo(() => categoryStates(bundle, computed), [bundle, computed]);
+  useReadyNotifications(cats);
+  const ready = cats.filter((x) => x.state === "ready").length;
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-2">
@@ -110,14 +114,14 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
         tabs={[
           { id: "floor", label: "Scenă", icon: <Play className="size-4" /> },
           { id: "judges", label: `Juriu${pending ? ` (${pending})` : ""}`, icon: <JuryIcon className="size-5" /> },
-          { id: "results", label: "Rezultate & publicare", icon: <TrophyIcon className="size-5" /> },
+          { id: "results", label: `Rezultate & publicare${ready ? ` (${ready} gata)` : ""}`, icon: <TrophyIcon className="size-5" /> },
           { id: "ties", label: "Departajări", icon: <Vote className="size-4" /> },
           { id: "alerts", label: `Alerte${bundle.alerts.length ? ` (${bundle.alerts.length})` : ""}`, icon: <Bell className="size-4" /> },
         ]}
       />
       {tab === "floor" && <FloorTab bundle={bundle} computed={computed} run={run} busy={busy} />}
       {tab === "judges" && <SeatsPanel bundle={bundle} run={run} busy={busy} />}
-      {tab === "results" && <ResultsTab bundle={bundle} computed={computed} run={run} />}
+      {tab === "results" && <PublishBoard bundle={bundle} computed={computed} run={run} cats={cats} />}
       {tab === "ties" && <TiesTab bundle={bundle} computed={computed} run={run} busy={busy} />}
       {tab === "alerts" && <AlertsTab bundle={bundle} run={run} />}
     </main>
@@ -343,79 +347,6 @@ function BackupScoreModal({ bundle, entry, seatId, onClose, run }: { bundle: Com
         <Button onClick={async () => { const r = await run("backupScore", { entryId: entry.id, seatId, criteria_scores: nums, penalties: parseFloat(pen.replace(",", ".")) || 0 }); if (r) onClose(); }}>Salvează nota</Button>
       </div>
     </Modal>
-  );
-}
-
-function ResultsTab({ bundle, computed, run }: { bundle: CompetitionBundle; computed: Computed; run: Run }) {
-  const c = bundle.competition;
-  const visOf = (k: string): Visibility => bundle.visibility.find((v) => categoryKey(v) === k)?.visibility ?? "live_only";
-  const byId = new Map(bundle.entries.map((e) => [e.id, e]));
-  return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="Premii speciale" className="lg:col-span-2">
-        {bundle.awards.length === 0 ? <p className="text-sm text-slate-400">Nu există premii speciale configurate.</p> : (
-          <div className="grid gap-2 md:grid-cols-2">
-            {bundle.awards.map((a) => {
-              const r = computeAward(a, bundle.entries, computed.results, computed.cascade, bundle.tieBreaks);
-              return (
-                <div key={a.id} className="rounded-lg border border-white/[0.07] p-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 font-semibold">{a.name} {a.prize_label && <span className="text-xs text-slate-400">· {a.prize_label}</span>}</div>
-                    <Button size="sm" variant={a.is_published ? "success" : "secondary"} onClick={() => run("publishAward", { awardId: a.id, published: !a.is_published })}>
-                      {a.is_published ? "Publicat" : "Publică"}
-                    </Button>
-                  </div>
-                  <ol className="mt-2 text-sm">
-                    {r.winners.map((id, i) => <li key={id}>{i + 1}. {byId.get(id)?.entry_name} <span className="text-slate-500">({fmtScore(computed.results.get(id)?.final ?? null, 3)})</span></li>)}
-                  </ol>
-                  {r.tie && <Notice kind="warning">Egalitate între {r.tie.length} candidați — vezi „Departajări”.</Notice>}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-      {computed.categories.map((k) => {
-        const list = bundle.entries
-          .filter((e) => categoryKey(e) === k && computed.places.has(e.id))
-          .sort((a, b) => (computed.places.get(a.id)! - computed.places.get(b.id)!));
-        const total = bundle.entries.filter((e) => categoryKey(e) === k).length;
-        const vis = visOf(k);
-        const [age_group, level, format] = k.split("|");
-        return (
-          <Card
-            key={k}
-            title={<span>{categoryLabel(k)} <span className="text-xs font-normal text-slate-400">({list.length}/{total} notați)</span></span>}
-            actions={
-              <Segmented
-                size="sm"
-                value={vis}
-                onChange={(v) => run("setVisibility", { age_group, level, format, visibility: v })}
-                tone={(v) => (v === "published" ? "bg-emerald-600" : v === "desk_ready" ? "bg-amber-600" : undefined)}
-                options={(["live_only", "desk_ready", "published"] as Visibility[]).map((v) => ({ value: v, label: VISIBILITY_LABEL[v] }))}
-              />
-            }
-          >
-            <table className="w-full text-sm">
-              <tbody>
-                {list.slice(0, 50).map((e) => {
-                  const row = computed.rows.find((r) => r.id === e.id);
-                  return (
-                    <tr key={e.id} className="border-t border-white/[0.07]">
-                      <td className="w-10 py-1 font-bold">{computed.places.get(e.id)}</td>
-                      <td>#{e.start_number ?? "—"} {e.entry_name}</td>
-                      <td className="tabular text-right">{fmtScore(row?.final_score ?? null, 3)}</td>
-                      {c.placement_mode === "thresholds" && <td className="pl-2 text-right text-xs">{row?.placement_label ?? "—"}</td>}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {list.length === 0 && <p className="text-sm text-slate-500">Nicio notă încă.</p>}
-          </Card>
-        );
-      })}
-    </div>
   );
 }
 
