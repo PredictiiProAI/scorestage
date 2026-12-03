@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Whistle, Wifi } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Check, Download, FileText, MapPin, MonitorPlay, Search, Star, Whistle, Wifi, X } from "lucide-react";
 import { FormatIcon, MedalIcon, TrophyIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { diplomaRank, downloadCertificate, downloadScoresheet } from "@/lib/client/pdf";
 import { ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, fmtDate, fmtScore, members } from "@/lib/labels";
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
@@ -12,14 +12,49 @@ import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
 import { NameSpotlight } from "../MembersLink";
+import { later } from "@/lib/client/live";
 
 type Tab = "live" | "results" | "awards";
+type Filter = { age_group?: string; level?: string; format?: string; club?: string; fav?: boolean };
+type Favs = { entries: string[]; clubs: string[] };
+const DONE = new Set(["completed", "dns"]);
+const QUEUE = new Set(["pending", "reperform"]);
+
+function useFavs(slug: string) {
+  const key = `ss_fav_${slug}`;
+  const [favs, setFavs] = useState<Favs>({ entries: [], clubs: [] });
+  useEffect(
+    () =>
+      later(() => {
+        try {
+          const v = JSON.parse(localStorage.getItem(key) ?? "null");
+          if (v && Array.isArray(v.entries) && Array.isArray(v.clubs)) setFavs(v);
+        } catch {}
+      }),
+    [key],
+  );
+  const toggle = useCallback(
+    (kind: keyof Favs, id: string) =>
+      setFavs((f) => {
+        const list = f[kind].includes(id) ? f[kind].filter((x) => x !== id) : [...f[kind], id];
+        const next = { ...f, [kind]: list };
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+        return next;
+      }),
+    [key],
+  );
+  const isFav = useCallback((e: Entry) => favs.entries.includes(e.id) || (!!e.club_name && favs.clubs.includes(e.club_name)), [favs]);
+  return { favs, toggle, isFav };
+}
+type FavApi = ReturnType<typeof useFavs>;
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function PublicEvent({ slug }: { slug: string }) {
   const { data, error, notFound, connected, visOf } = usePublicEvent(slug);
   const [tab, setTab] = useState<Tab>("live");
   const [q, setQ] = useState("");
+  const [f, setF] = useState<Filter>({});
+  const fav = useFavs(slug);
   if (!data) {
     return notFound ? (
       <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
@@ -33,12 +68,14 @@ export function PublicEvent({ slug }: { slug: string }) {
   const c = data.competition;
   const active = data.entries.find((e) => e.id === c.active_entry_id) ?? null;
   const publishedCats = [...new Set(data.entries.map(categoryKey))].filter((k) => visOf(k) === "published");
+  const done = data.entries.filter((e) => DONE.has(e.status)).length;
+  const pick = (e: Entry) => matches(e, q) && (!f.fav || fav.isFav(e)) && (["age_group", "level", "format"] as const).every((k) => !f[k] || e[k] === f[k]) && (!f.club || e.club_name === f.club);
   return (
     <div className="flex flex-1 flex-col" style={{ ["--accent" as string]: c.accent_color }}>
       <header className="relative overflow-hidden border-b border-white/[0.07] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_120%_at_20%_0%,color-mix(in_srgb,var(--accent)_40%,transparent),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
-        <div className="enter mx-auto flex max-w-5xl items-center gap-4">
+        <div className="enter mx-auto flex max-w-6xl items-center gap-4">
           <BackButton />
           {c.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -52,13 +89,24 @@ export function PublicEvent({ slug }: { slug: string }) {
               {c.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {c.location}</span>}
               <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>
             </div>
+            {data.entries.length > 0 && (c.status === "live" || done > 0) && (
+              <div className="mt-3 max-w-md">
+                <div className="mb-1 flex items-baseline justify-between gap-3 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  <span>Progresul galei</span>
+                  <span className="tabular text-slate-200"><b className="text-white">{done}</b> din {data.entries.length} dansuri</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--accent),#22d3ee)] shadow-[0_0_14px_var(--accent)] transition-[width] duration-1000" style={{ width: `${(done / data.entries.length) * 100}%` }} />
+                </div>
+              </div>
+            )}
           </div>
           <Link href="/ghid" className="self-start sm:self-center"><Button variant="ghost" size="sm" title="Ghid pentru public"><BookOpen className="size-4" /> <span className="hidden sm:inline">Ghid</span></Button></Link>
           <a href={`/e/${c.slug}/screen`} className="hidden sm:block"><Button variant="secondary" size="sm"><MonitorPlay className="size-4" /> Ecran</Button></a>
           <ThemeToggle className="self-start sm:self-center" />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
         {c.status === "completed" && <Notice kind="success">Competiția s-a încheiat. Mulțumim tuturor participanților!</Notice>}
         {active && (
           <div key={active.id} className="glass stage-card enter relative overflow-hidden p-4 sm:p-5">
@@ -90,6 +138,7 @@ export function PublicEvent({ slug }: { slug: string }) {
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
           <Input className="h-12 pl-11" placeholder="Caută nume, club sau nr.…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <Filters data={data} f={f} setF={setF} favCount={data.entries.filter(fav.isFav).length} />
         <Tabs
           value={tab}
           onChange={setTab}
@@ -101,8 +150,8 @@ export function PublicEvent({ slug }: { slug: string }) {
         />
         </div>
         <div key={tab} className="contents">
-        {tab === "live" && <RunOrder data={data} q={q} visOf={visOf} />}
-        {tab === "results" && <Results data={data} cats={publishedCats} q={q} />}
+        {tab === "live" && <RunOrder data={data} pick={pick} visOf={visOf} fav={fav} />}
+        {tab === "results" && <Results data={data} cats={publishedCats} pick={pick} />}
         {tab === "awards" && <Awards data={data} />}
         </div>
       </main>
@@ -116,31 +165,129 @@ function matches(e: Entry, q: string) {
   return !s || norm([e.entry_name, e.club_name, e.coach_name ?? "", e.participants.join(" "), String(e.start_number ?? "")].join(" ")).includes(s);
 }
 
-function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: string) => string }) {
-  const [limit, setLimit] = useState(150);
-  const list = data.entries.filter((e) => matches(e, q));
+function Filters({ data, f, setF, favCount }: { data: PublicData; f: Filter; setF: (f: Filter) => void; favCount: number }) {
+  const uniq = (k: "age_group" | "level" | "format") => [...new Set(data.entries.map((e) => e[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, "ro", { numeric: true }));
+  const clubs = [...new Set(data.entries.map((e) => e.club_name).filter((x): x is string => !!x))].sort((x, y) => x.localeCompare(y, "ro"));
+  const groups = [
+    { k: "age_group" as const, v: uniq("age_group"), cls: "bg-sky-500 text-white ring-sky-300" },
+    { k: "level" as const, v: uniq("level"), cls: "bg-amber-500 text-black ring-amber-200" },
+    { k: "format" as const, v: uniq("format"), cls: "bg-fuchsia-500 text-white ring-fuchsia-300" },
+  ];
+  const any = !!(f.age_group || f.level || f.format || f.club || f.fav);
+  const chip = (on: boolean, onCls: string) => cx("shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-bold ring-1 ring-inset transition active:scale-95", on ? onCls : "bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10");
   return (
-    <div>
-      <ul className="flex flex-col gap-2.5">
-        {list.slice(0, limit).map((e) => {
-          const pub = visOf(categoryKey(e)) === "published";
-          const onStage = e.id === data.competition.active_entry_id;
-          return (
-            <li key={e.id}>
-              <EntryCard
-                e={e}
-                accent={onStage ? "stage" : undefined}
-                lead={<span className={cx("tabular flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl font-black leading-none ring-1 ring-inset", onStage ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40" : "bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_30%,transparent),transparent)] text-white ring-white/10")}><span className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">nr.</span><span className="text-xl">{e.start_number ?? "—"}</span></span>}
-                side={<Badge className={cx("mt-0.5", onStage ? "bg-emerald-500/20 text-emerald-300" : ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : ENTRY_STATUS_LABEL[e.status]}</Badge>}
-                chips
-                footer={pub && e.final_score != null ? <span className="tabular ml-auto text-sm font-bold text-white">Notă: {fmtScore(e.final_score, 3)}</span> : null}
-              />
-            </li>
-          );
-        })}
-      </ul>
+    <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <button type="button" aria-pressed={!!f.fav} onClick={() => setF({ ...f, fav: !f.fav })} className={chip(!!f.fav, "bg-amber-400 text-black ring-amber-200")}>
+        <Star className={cx("mr-1 inline size-3.5 -translate-y-px", f.fav ? "fill-black" : "fill-amber-400 text-amber-400")} />Urmărite{favCount ? ` · ${favCount}` : ""}
+      </button>
+      {groups.map((g) => (
+        <span key={g.k} className="flex shrink-0 items-center gap-1.5 border-l border-white/10 pl-1.5">
+          {g.v.map((v) => (
+            <button key={v} type="button" aria-pressed={f[g.k] === v} onClick={() => setF({ ...f, [g.k]: f[g.k] === v ? undefined : v })} className={chip(f[g.k] === v, g.cls)}>{v}</button>
+          ))}
+        </span>
+      ))}
+      <span className="flex shrink-0 items-center gap-1.5 border-l border-white/10 pl-1.5">
+        <select aria-label="Club" value={f.club ?? ""} onChange={(e) => setF({ ...f, club: e.target.value || undefined })} className={cx(chip(!!f.club, "bg-emerald-500 text-white ring-emerald-300"), "max-w-[12rem] appearance-none truncate pr-3")}>
+          <option value="">Toate cluburile</option>
+          {clubs.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+        {any && <button type="button" onClick={() => setF({})} className={chip(false, "")}><X className="mr-0.5 inline size-3.5 -translate-y-px" />Resetează</button>}
+      </span>
+    </div>
+  );
+}
+
+function StarButton({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on} aria-label={label} title={label} className={cx("flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset transition active:scale-90", on ? "bg-amber-400/15 ring-amber-300/50" : "ring-white/10 hover:bg-white/10")}>
+      <Star className={cx("size-[18px] transition", on ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgb(251_191_36/0.7)]" : "text-slate-500")} />
+    </button>
+  );
+}
+
+function waitLabel(data: PublicData, e: Entry) {
+  if (e.id === data.competition.active_entry_id) return { text: "Acum pe scenă!", hot: true };
+  if (DONE.has(e.status)) return { text: e.status === "dns" ? "Absent" : "A evoluat", hot: false };
+  if (!QUEUE.has(e.status)) return { text: ENTRY_STATUS_LABEL[e.status], hot: false };
+  const ahead = data.entries.filter((x) => QUEUE.has(x.status) && x.run_order < e.run_order).length + (data.competition.active_entry_id ? 1 : 0);
+  return ahead === 0 ? { text: "Urmează pe scenă!", hot: true } : { text: `Mai ${ahead === 1 ? "este 1 dans" : `sunt ${ahead} dansuri`} până urcă pe scenă`, hot: ahead <= 3 };
+}
+
+function RunOrder({ data, pick, visOf, fav }: { data: PublicData; pick: (e: Entry) => boolean; visOf: (k: string) => string; fav: FavApi }) {
+  const [limit, setLimit] = useState(150);
+  const list = data.entries.filter(pick);
+  const activeId = data.competition.active_entry_id;
+  const activeIdx = data.entries.findIndex((e) => e.id === activeId);
+  const nextId = data.entries.find((e, i) => i > activeIdx && QUEUE.has(e.status))?.id;
+  const mine = data.entries.filter((e) => fav.isFav(e) && !DONE.has(e.status));
+  const sections: { k: string; items: Entry[] }[] = [];
+  for (const e of list.slice(0, limit)) {
+    const k = categoryKey(e);
+    if (sections.at(-1)?.k === k) sections.at(-1)!.items.push(e);
+    else sections.push({ k, items: [e] });
+  }
+  const catSize = new Map<string, number>();
+  for (const e of data.entries) catSize.set(categoryKey(e), (catSize.get(categoryKey(e)) ?? 0) + 1);
+  return (
+    <div className="flex flex-col gap-5">
+      {mine.length > 0 && (
+        <section className="enter rounded-3xl border border-amber-300/30 bg-[linear-gradient(160deg,rgb(251_191_36/0.12),transparent_60%)] p-4">
+          <div className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-300"><Star className="size-4 fill-amber-400 text-amber-400" /> Urmărite de tine</div>
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {mine.map((e) => {
+              const w = waitLabel(data, e);
+              return (
+                <li key={e.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.05] p-3 ring-1 ring-inset ring-white/[0.08]">
+                  <span className="tabular flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg font-black">{e.start_number ?? "—"}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-black text-white">{e.entry_name}</span>
+                    <span className={cx("block text-[13px] font-semibold", w.hot ? "text-emerald-300" : "text-slate-400")}>{w.hot && <span className="live-dot mr-1.5 inline-block size-2 text-emerald-400" />}{w.text}</span>
+                  </span>
+                  <StarButton on onClick={() => fav.toggle("entries", e.id)} label="Nu mai urmări" />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {sections.map(({ k, items }, si) => (
+        <section key={`${k}-${si}`} className="relative pl-6 sm:pl-8">
+          <span className="absolute bottom-0 left-[9px] top-3 w-px bg-[linear-gradient(to_bottom,var(--accent),transparent)] opacity-50 sm:left-[13px]" />
+          <header className="relative mb-3 flex flex-wrap items-center gap-2">
+            <span className={cx("absolute -left-6 top-1/2 size-[19px] -translate-y-1/2 rounded-full border-4 border-[var(--background)] sm:-left-8 sm:size-[27px]", items.every((e) => DONE.has(e.status)) ? "bg-sky-400" : items.some((e) => e.id === activeId) ? "bg-emerald-400 shadow-[0_0_16px_rgb(52_211_153)]" : "bg-[var(--accent)]")} />
+            <CategoryChips k={k} e={items[0]} />
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{catSize.get(k)} {catSize.get(k) === 1 ? "dans" : "dansuri"}</span>
+          </header>
+          <ul className="grid items-start gap-2.5 lg:grid-cols-2">
+            {items.map((e) => {
+              const pub = visOf(categoryKey(e)) === "published";
+              const onStage = e.id === activeId;
+              const isNext = e.id === nextId;
+              const doneE = DONE.has(e.status);
+              return (
+                <li key={e.id} className={cx("transition", doneE && "opacity-60 hover:opacity-100")}>
+                  <EntryCard
+                    e={e}
+                    accent={onStage ? "stage" : isNext ? "next" : undefined}
+                    lead={<span className={cx("tabular relative flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl font-black leading-none ring-1 ring-inset", onStage ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40" : "bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_30%,transparent),transparent)] text-white ring-white/10")}><span className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">nr.</span><span className="text-xl">{e.start_number ?? "—"}</span>{doneE && e.status === "completed" && <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-sky-500 text-white ring-2 ring-[var(--background)]"><Check className="size-3" strokeWidth={4} /></span>}</span>}
+                    side={
+                      <span className="flex shrink-0 flex-col items-end gap-2">
+                        <Badge className={cx("mt-0.5", onStage ? "bg-emerald-500/20 text-emerald-300" : isNext ? "bg-[var(--accent)] text-white shadow-[0_0_16px_-2px_var(--accent)]" : ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : isNext ? "Urmează" : ENTRY_STATUS_LABEL[e.status]}</Badge>
+                        <StarButton on={fav.favs.entries.includes(e.id)} onClick={() => fav.toggle("entries", e.id)} label={fav.favs.entries.includes(e.id) ? "Nu mai urmări" : "Urmărește acest dans"} />
+                      </span>
+                    }
+                    clubStar={e.club_name ? { on: fav.favs.clubs.includes(e.club_name), toggle: () => fav.toggle("clubs", e.club_name!) } : undefined}
+                    footer={pub && e.final_score != null ? <span className="tabular ml-auto text-sm font-bold text-white">Notă: {fmtScore(e.final_score, 3)}</span> : null}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
       {list.length > limit && <div className="pt-2 text-center"><Button variant="ghost" size="sm" onClick={() => setLimit(limit + 300)}>Arată mai multe ({list.length - limit})</Button></div>}
-      {list.length === 0 && <p className="text-sm text-slate-500">Niciun rezultat.</p>}
+      {list.length === 0 && <p className="text-sm text-slate-500">Niciun participant pentru căutarea sau filtrele alese.</p>}
     </div>
   );
 }
@@ -170,13 +317,13 @@ function PdfButtons({ data, e, awardName }: { data: PublicData; e: Entry; awardN
   );
 }
 
-function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: string }) {
+function Results({ data, cats, pick }: { data: PublicData; cats: string[]; pick: (e: Entry) => boolean }) {
   const thresholds = data.competition.placement_mode === "thresholds";
   const rankOf = (e: PublicData["entries"][number]) => (thresholds ? thresholdTier(e.placement_label, data.thresholds) : null);
   const maxTotal = data.criteria.length && data.competition.scoring_formula !== "sum" ? data.criteria.reduce((t, c) => t + Number(c.max_score), 0) : null;
   const shown = useMemo(
-    () => cats.map((k) => ({ k, list: data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null && matches(e, q)).sort((a, b) => a.computed_place! - b.computed_place!) })).filter((x) => x.list.length),
-    [cats, data.entries, q],
+    () => cats.map((k) => ({ k, list: data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null && pick(e)).sort((a, b) => a.computed_place! - b.computed_place!) })).filter((x) => x.list.length),
+    [cats, data.entries, pick],
   );
   if (!cats.length) return <Notice kind="info">Rezultatele vor apărea aici după ce masa tehnică publică fiecare categorie.</Notice>;
   if (!shown.length) return <p className="text-sm text-slate-500">Niciun rezultat pentru căutare.</p>;
@@ -192,7 +339,7 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
               <CategoryChips k={k} className="mt-1.5" />
             </div>
           </header>
-          <ul className="flex flex-col gap-3 p-3 sm:p-4">
+          <ul className="grid items-start gap-3 p-3 sm:p-4 lg:grid-cols-2">
             {list.map((e) => {
               const tier = (thresholds ? rankOf(e)?.tier : e.computed_place) ?? null;
               return (
@@ -225,12 +372,14 @@ const TIER_BAR: Record<string, string> = {
   2: "from-white via-slate-300 to-slate-500",
   3: "from-amber-500 via-amber-700 to-amber-900",
   stage: "from-emerald-300 to-emerald-600",
+  next: "from-[var(--accent)] to-fuchsia-500",
 };
 const TIER_CARD: Record<string, string> = {
   1: "border-amber-400/35 bg-[linear-gradient(160deg,rgb(251_191_36/0.12),transparent_55%)] shadow-[0_18px_40px_-24px_rgb(251_191_36/0.6)]",
   2: "border-slate-300/25 bg-[linear-gradient(160deg,rgb(226_232_240/0.08),transparent_55%)]",
   3: "border-amber-700/35 bg-[linear-gradient(160deg,rgb(180_83_9/0.12),transparent_55%)]",
   stage: "border-emerald-400/40 bg-emerald-500/[0.08]",
+  next: "border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_60%)]",
 };
 
 function MedalArt({ tier }: { tier: number }) {
@@ -293,7 +442,7 @@ function Athletes({ e }: { e: Entry }) {
   );
 }
 
-function EntryCard({ e, lead, side, kicker, footer, accent, chips }: { e: Entry; lead: React.ReactNode; side?: React.ReactNode; kicker?: string; footer?: React.ReactNode; accent?: number | "stage"; chips?: boolean }) {
+function EntryCard({ e, lead, side, kicker, footer, accent, chips, clubStar }: { e: Entry; lead: React.ReactNode; side?: React.ReactNode; kicker?: string; footer?: React.ReactNode; accent?: number | "stage" | "next"; chips?: boolean; clubStar?: { on: boolean; toggle: () => void } }) {
   const a = accent === undefined ? undefined : String(accent);
   return (
     <article className={cx("relative overflow-hidden rounded-3xl border p-4", a ? TIER_CARD[a] : "border-white/[0.08] bg-white/[0.03]")}>
@@ -310,7 +459,7 @@ function EntryCard({ e, lead, side, kicker, footer, accent, chips }: { e: Entry;
       <Athletes e={e} />
       {(e.club_name || e.coach_name) && (
         <dl className="mt-3 grid gap-1.5 text-[13px]">
-          {e.club_name && <div className="flex items-start gap-2"><Building2 className="mt-0.5 size-4 shrink-0 text-slate-500" /><dt className="sr-only">Club</dt><dd className="min-w-0 break-words font-medium text-slate-300">{e.club_name}</dd></div>}
+          {e.club_name && <div className="flex items-start gap-2"><Building2 className="mt-0.5 size-4 shrink-0 text-slate-500" /><dt className="sr-only">Club</dt><dd className="min-w-0 flex-1 break-words font-medium text-slate-300">{e.club_name}</dd>{clubStar && <button type="button" onClick={clubStar.toggle} aria-pressed={clubStar.on} className={cx("-my-0.5 flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ring-inset transition active:scale-95", clubStar.on ? "bg-amber-400/15 text-amber-300 ring-amber-300/40" : "text-slate-500 ring-white/10 hover:bg-white/10")}><Star className={cx("size-3", clubStar.on && "fill-amber-400 text-amber-400")} />{clubStar.on ? "Clubul meu" : "Urmărește clubul"}</button>}</div>}
           {e.coach_name && <div className="flex items-start gap-2"><Whistle className="mt-0.5 size-4 shrink-0 text-slate-500" /><dt className="shrink-0 text-slate-500">Antrenor</dt><dd className="min-w-0 break-words font-medium text-slate-300">{e.coach_name}</dd></div>}
         </dl>
       )}
