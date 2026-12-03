@@ -25,6 +25,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
       .filter((a) => a.is_published)
       .map((a) => ({
         ...a,
+        prize_label: null,
         winners: computeAward(a, b.entries, all.results, cascade, b.tieBreaks).winners,
       }));
     const competition: Partial<Competition> = {

@@ -326,7 +326,6 @@ function Awards({ data }: { data: PublicData }) {
     <div className="grid gap-3 md:grid-cols-2">
       {data.awards.map((a) => (
         <Card key={a.id} title={<span className="flex items-center gap-2"><TrophyIcon className="size-7" /> {a.name}</span>}>
-          {a.prize_label && <p className="mb-2 text-sm text-slate-400">{a.prize_label}</p>}
           <ol>
             {a.winners.map((id) => {
               const e = byId.get(id);

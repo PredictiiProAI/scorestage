@@ -576,7 +576,7 @@ async function drawCertificate(doc: JsPDF, p: CertificateInput, cache?: ImageCac
   const H = doc.internal.pageSize.getHeight();
   const accent = hexRgb(c.accent_color ?? undefined);
   const tier = tierOf(p.place, p.label, p.awardName);
-  const achievement = p.awardName ? `Premiul „${p.awardName}”` : [p.place ? `Locul ${p.place}` : null, p.label].filter(Boolean).join(" — ") || "Diplomă de participare";
+  const achievement = p.awardName ? p.awardName : [p.place ? `Locul ${p.place}` : null, p.label].filter(Boolean).join(" — ") || "Diplomă de participare";
 
   doc.setFont("Noto", "bold");
   let achSize = 17;

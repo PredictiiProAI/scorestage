@@ -141,7 +141,7 @@ export function AwardsEditor({ bundle, run, busy }: Props) {
           <div key={r.id ?? `n${i}`} className="rounded-lg border border-white/[0.07] p-3">
             <div className="grid gap-2 md:grid-cols-4">
               <Field label="Nume premiu *" className="md:col-span-2"><Input value={r.name} onChange={(e) => upd(i, { name: e.target.value })} /></Field>
-              <Field label="Premiu / trofeu"><Input value={r.prize_label} onChange={(e) => upd(i, { prize_label: e.target.value })} placeholder="Ex.: Trofeu + 500 lei" /></Field>
+              <Field label="Premiu / trofeu (doar intern)"><Input value={r.prize_label} onChange={(e) => upd(i, { prize_label: e.target.value })} placeholder="Ex.: Trofeu + 500 lei" /></Field>
               <Field label="Nr. câștigători"><Input type="number" min={1} value={r.winner_count} onChange={(e) => upd(i, { winner_count: e.target.value })} /></Field>
               <Field label="Formate eligibile" hint={opts.formats ? `Existente: ${opts.formats}` : "Separate prin virgulă"}><Input value={r.formats} onChange={(e) => upd(i, { formats: e.target.value })} /></Field>
               <Field label="Grupe de vârstă" hint={opts.age_groups ? `Existente: ${opts.age_groups}` : undefined}><Input value={r.age_groups} onChange={(e) => upd(i, { age_groups: e.target.value })} /></Field>

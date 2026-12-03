@@ -34,7 +34,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
     }
     const byId = new Map(data.entries.map((e) => [e.id, e]));
     for (const a of data.awards) {
-      out.push({ title: `Premiu: ${a.name}`, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", who: byId.get(id) ? membersShort(byId.get(id)!) : "", sub: clubCoach(byId.get(id) ?? {}), label: a.prize_label ?? null, score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
+      out.push({ title: a.name, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", who: byId.get(id) ? membersShort(byId.get(id)!) : "", sub: clubCoach(byId.get(id) ?? {}), label: null, score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
     }
     return out;
   }, [data, visOf]);
