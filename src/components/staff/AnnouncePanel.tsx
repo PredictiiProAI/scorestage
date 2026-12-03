@@ -41,7 +41,7 @@ export function AnnouncePanel({ bundle, run }: { bundle: CompetitionBundle; run:
         <div className="mb-4 flex flex-wrap gap-2">
           {PRESETS.map((p) => (
             <button key={p.text} type="button" onClick={() => { setText(p.text); setTone(p.tone); }} className="rounded-xl bg-white/[0.05] px-3 py-2 text-left text-[13px] text-slate-200 ring-1 ring-inset ring-white/10 transition hover:bg-white/10">
-              <span className={cx("mr-1.5 inline-block size-2 rounded-full", TONE_STYLE[p.tone].bg)} />{p.text}
+              <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: TONE_STYLE[p.tone].grad }} />{p.text}
             </button>
           ))}
         </div>
@@ -51,7 +51,7 @@ export function AnnouncePanel({ bundle, run }: { bundle: CompetitionBundle; run:
           {TONES.map((t) => {
             const S = TONE_STYLE[t];
             return (
-              <button key={t} type="button" aria-pressed={tone === t} onClick={() => setTone(t)} className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition", tone === t ? cx(S.bg, "text-white ring-white/30") : "bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10")}>
+              <button key={t} type="button" aria-pressed={tone === t} onClick={() => setTone(t)} style={tone === t ? { background: S.grad } : undefined} className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition", tone === t ? "on-solid text-white ring-white/30" : "bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10")}>
                 <S.Icon className="size-3.5" /> {TONE_LABEL[t]}
               </button>
             );
