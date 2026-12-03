@@ -11,7 +11,7 @@ import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
-import { MembersLink, NameSpotlight } from "../MembersLink";
+import { NameSpotlight } from "../MembersLink";
 
 type Tab = "live" | "results" | "awards";
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -115,23 +115,15 @@ function RunOrder({ data, q, visOf }: { data: PublicData; q: string; visOf: (k: 
           const pub = visOf(categoryKey(e)) === "published";
           const onStage = e.id === data.competition.active_entry_id;
           return (
-            <li key={e.id} className={cx("flex items-start gap-3 rounded-2xl border p-3 sm:gap-4 sm:p-4", onStage ? "border-emerald-400/40 bg-emerald-500/10" : "border-white/[0.08] bg-white/[0.03]")}>
-              <span className={cx("tabular flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl px-1.5 text-lg font-black ring-1 ring-inset", onStage ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40" : "bg-violet-500/10 text-violet-300 ring-violet-400/25")}>#{e.start_number ?? "—"}</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-tight text-white">{e.entry_name}</div>
-                  <Badge className={cx("mt-0.5", ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : ENTRY_STATUS_LABEL[e.status]}</Badge>
-                </div>
-                <MembersLink entry={e} prominent />
-                {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
-                {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  {categoryLabel(categoryKey(e)).split(" · ").map((t, i) => (
-                    <span key={i} className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset", ["bg-sky-500/10 text-sky-300 ring-sky-400/25", "bg-amber-500/10 text-amber-300 ring-amber-400/25", "bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/25"][i % 3], i === 2 && "inline-flex items-center gap-1")}>{i === 2 && <FormatIcon format={e.format} count={e.participants.length} className="size-3.5" />}{t}</span>
-                  ))}
-                  {pub && e.final_score != null && <span className="tabular ml-auto rounded-full bg-white/[0.07] px-2.5 py-0.5 text-sm font-bold text-white">{fmtScore(e.final_score, 3)}</span>}
-                </div>
-              </div>
+            <li key={e.id}>
+              <EntryCard
+                e={e}
+                accent={onStage ? "stage" : undefined}
+                lead={<span className={cx("tabular flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl font-black leading-none ring-1 ring-inset", onStage ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/40" : "bg-[linear-gradient(160deg,color-mix(in_srgb,var(--accent)_30%,transparent),transparent)] text-white ring-white/10")}><span className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">nr.</span><span className="text-xl">{e.start_number ?? "—"}</span></span>}
+                side={<Badge className={cx("mt-0.5", onStage ? "bg-emerald-500/20 text-emerald-300" : ENTRY_STATUS_COLOR[e.status])}>{onStage ? "Pe scenă" : ENTRY_STATUS_LABEL[e.status]}</Badge>}
+                chips
+                footer={pub && e.final_score != null ? <span className="tabular ml-auto text-sm font-bold text-white">Notă: {fmtScore(e.final_score, 3)}</span> : null}
+              />
             </li>
           );
         })}
@@ -170,6 +162,7 @@ function PdfButtons({ data, e, awardName }: { data: PublicData; e: Entry; awardN
 function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: string }) {
   const thresholds = data.competition.placement_mode === "thresholds";
   const rankOf = (e: PublicData["entries"][number]) => (thresholds ? thresholdTier(e.placement_label, data.thresholds) : null);
+  const maxTotal = data.criteria.length && data.competition.scoring_formula !== "sum" ? data.criteria.reduce((t, c) => t + Number(c.max_score), 0) : null;
   const shown = useMemo(
     () => cats.map((k) => ({ k, list: data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null && matches(e, q)).sort((a, b) => a.computed_place! - b.computed_place!) })).filter((x) => x.list.length),
     [cats, data.entries, q],
@@ -179,37 +172,139 @@ function Results({ data, cats, q }: { data: PublicData; cats: string[]; q: strin
   return (
     <div className="flex flex-col gap-3">
       {shown.map(({ k, list }) => (
-        <Card key={k} title={<span className="flex items-center gap-2"><TrophyIcon className="size-6" /> {categoryLabel(k)}</span>}>
-          <ul className="flex flex-col gap-2.5">
+        <section key={k} className="overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.02]">
+          <header className="relative flex items-center gap-3 overflow-hidden border-b border-white/[0.07] px-4 py-4">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_140%_at_0%_0%,color-mix(in_srgb,var(--accent)_28%,transparent),transparent_70%)]" />
+            <TrophyIcon className="relative size-11" />
+            <div className="relative min-w-0 flex-1">
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Clasament · {list.length} {list.length === 1 ? "participant" : "participanți"}</div>
+              <CategoryChips k={k} className="mt-1.5" />
+            </div>
+          </header>
+          <ul className="flex flex-col gap-3 p-3 sm:p-4">
             {list.map((e) => {
-              const tier = thresholds ? rankOf(e)?.tier : e.computed_place;
+              const tier = (thresholds ? rankOf(e)?.tier : e.computed_place) ?? null;
               return (
-                <li key={e.id} className={cx("rounded-2xl border p-3 sm:p-4", tier === 1 ? "border-amber-400/30 bg-amber-500/[0.07]" : "border-white/[0.08] bg-white/[0.03]")}>
-                  <div className="flex items-start gap-3">
-                    <span className={cx("tabular flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-black ring-1 ring-white/15", tier === 1 ? "bg-gradient-to-br from-[#fde68a] to-amber-500 text-black shadow-[0_0_20px_-4px_rgb(251_191_36)]" : tier === 2 ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_16px_-6px_rgb(226_232_240)]" : tier === 3 ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_16px_-6px_rgb(180_83_9)]" : "bg-white/[0.06]")}>
-                      {thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-tight text-white"><span className="text-violet-300">#{e.start_number ?? "—"}</span> {e.entry_name}</div>
-                        <span className="tabular shrink-0 rounded-xl bg-white/[0.08] px-2.5 py-1 text-lg font-black leading-none text-white">{fmtScore(e.final_score ?? null, 3)}</span>
-                      </div>
-                      <MembersLink entry={e} prominent />
-                      {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
-                      {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
-                    </div>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
-                    {thresholds && e.placement_label ? <Badge className="bg-[var(--accent)] px-3 py-1 text-sm text-white">{e.placement_label}</Badge> : <span />}
-                    <PdfButtons data={data} e={e} />
-                  </div>
+                <li key={e.id}>
+                  <EntryCard
+                    e={e}
+                    accent={tier === 1 || tier === 2 || tier === 3 ? tier : undefined}
+                    lead={tier && tier <= 3 ? <MedalArt tier={tier} /> : <span className="tabular flex size-14 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-lg font-black">{thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}</span>}
+                    kicker={`Nr. ${e.start_number ?? "—"}`}
+                    side={<ScoreBlock score={e.final_score ?? null} max={maxTotal} />}
+                    footer={
+                      <>
+                        {thresholds && e.placement_label ? <PlacePill tier={tier} label={e.placement_label} /> : !thresholds && e.computed_place ? <PlacePill tier={tier} label={`Locul ${e.computed_place}`} /> : <span />}
+                        <PdfButtons data={data} e={e} />
+                      </>
+                    }
+                  />
                 </li>
               );
             })}
           </ul>
-        </Card>
+        </section>
       ))}
     </div>
+  );
+}
+
+const TIER_BAR: Record<string, string> = {
+  1: "from-[#fde68a] via-amber-400 to-amber-600",
+  2: "from-white via-slate-300 to-slate-500",
+  3: "from-amber-500 via-amber-700 to-amber-900",
+  stage: "from-emerald-300 to-emerald-600",
+};
+const TIER_CARD: Record<string, string> = {
+  1: "border-amber-400/35 bg-[linear-gradient(160deg,rgb(251_191_36/0.12),transparent_55%)] shadow-[0_18px_40px_-24px_rgb(251_191_36/0.6)]",
+  2: "border-slate-300/25 bg-[linear-gradient(160deg,rgb(226_232_240/0.08),transparent_55%)]",
+  3: "border-amber-700/35 bg-[linear-gradient(160deg,rgb(180_83_9/0.12),transparent_55%)]",
+  stage: "border-emerald-400/40 bg-emerald-500/[0.08]",
+};
+
+function MedalArt({ tier }: { tier: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/art/medal${tier}.webp`} alt={`Locul ${tier}`} className="size-14 shrink-0 object-contain drop-shadow-[0_6px_14px_rgb(0_0_0/0.35)]" draggable={false} />
+  );
+}
+
+function ScoreBlock({ score, max }: { score: number | null; max: number | null }) {
+  return (
+    <div className="shrink-0 text-right leading-none">
+      <div className="tabular text-[26px] font-black tracking-tight text-white">{fmtScore(score, 3)}</div>
+      {max ? <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">din {fmtScore(max, 0)}</div> : null}
+    </div>
+  );
+}
+
+function PlacePill({ tier, label }: { tier: number | null; label: string }) {
+  const cls =
+    tier === 1 ? "bg-gradient-to-r from-[#fde68a] to-amber-500 text-black" :
+    tier === 2 ? "bg-gradient-to-r from-slate-100 to-slate-400 text-black" :
+    tier === 3 ? "bg-gradient-to-r from-amber-600 to-amber-800 text-white" :
+    "bg-white/[0.08] text-white";
+  return <span className={cx("rounded-full px-3.5 py-1.5 text-[13px] font-black uppercase tracking-wide shadow-sm", cls)}>{label}</span>;
+}
+
+function CategoryChips({ k, e, className }: { k: string; e?: Entry; className?: string }) {
+  return (
+    <div className={cx("flex flex-wrap items-center gap-1.5", className)}>
+      {categoryLabel(k).split(" · ").map((t, i) => (
+        <span key={i} className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset", ["bg-sky-500/10 text-sky-300 ring-sky-400/25", "bg-amber-500/10 text-amber-300 ring-amber-400/25", "bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/25"][i % 3])}>
+          {i === 2 && <FormatIcon format={e?.format ?? t} count={e?.participants.length} className="size-3.5" />}
+          {t}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Athletes({ e }: { e: Entry }) {
+  const list = members(e);
+  if (!list.length) return null;
+  const many = list.length > 1;
+  return (
+    <div className="mt-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-inset ring-white/[0.06]">
+      <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+        <FormatIcon format={e.format} count={e.participants.length} className="size-5" />
+        {many ? `Sportivi · ${list.length}` : "Sportiv"}
+      </div>
+      <ol className={cx("grid gap-x-3 gap-y-1.5", list.length > 3 ? "grid-cols-2" : "grid-cols-1")}>
+        {list.map((n, i) => (
+          <li key={n + i} className="flex min-w-0 items-baseline gap-1.5">
+            {many && <span className="tabular w-4 shrink-0 text-right text-[11px] font-bold text-violet-300">{i + 1}</span>}
+            <span className={cx("min-w-0 break-words font-semibold leading-snug text-slate-100", many ? "text-[14px]" : "text-[16px]")}>{n}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function EntryCard({ e, lead, side, kicker, footer, accent, chips }: { e: Entry; lead: React.ReactNode; side?: React.ReactNode; kicker?: string; footer?: React.ReactNode; accent?: number | "stage"; chips?: boolean }) {
+  const a = accent === undefined ? undefined : String(accent);
+  return (
+    <article className={cx("relative overflow-hidden rounded-3xl border p-4", a ? TIER_CARD[a] : "border-white/[0.08] bg-white/[0.03]")}>
+      {a && <span className={cx("absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b", TIER_BAR[a])} />}
+      <div className="flex items-start gap-3">
+        {lead}
+        <div className="min-w-0 flex-1">
+          {kicker && <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">{kicker}</div>}
+          <h3 className="break-words text-[19px] font-black leading-tight tracking-tight text-white">{e.entry_name}</h3>
+          {chips && <CategoryChips k={categoryKey(e)} e={e} className="mt-2" />}
+        </div>
+        {side}
+      </div>
+      <Athletes e={e} />
+      {(e.club_name || e.coach_name) && (
+        <dl className="mt-3 grid gap-1.5 text-[13px]">
+          {e.club_name && <div className="flex items-start gap-2"><Building2 className="mt-0.5 size-4 shrink-0 text-slate-500" /><dt className="sr-only">Club</dt><dd className="min-w-0 break-words font-medium text-slate-300">{e.club_name}</dd></div>}
+          {e.coach_name && <div className="flex items-start gap-2"><Whistle className="mt-0.5 size-4 shrink-0 text-slate-500" /><dt className="shrink-0 text-slate-500">Antrenor</dt><dd className="min-w-0 break-words font-medium text-slate-300">{e.coach_name}</dd></div>}
+        </dl>
+      )}
+      {footer && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">{footer}</div>}
+    </article>
   );
 }
 
@@ -225,12 +320,8 @@ function Awards({ data }: { data: PublicData }) {
             {a.winners.map((id) => {
               const e = byId.get(id);
               return e ? (
-                <li key={id} className="border-t border-white/[0.07] py-3 first:border-0 first:pt-0">
-                  <div className="break-words text-[17px] font-bold leading-snug text-white"><span className="text-violet-300">#{e.start_number ?? "—"}</span> {e.entry_name}</div>
-                  <MembersLink entry={e} prominent />
-                  {e.club_name && <div className="mt-1.5 flex items-start gap-2 text-[13px] text-slate-400"><Building2 className="mt-0.5 size-3.5 shrink-0" />{e.club_name}</div>}
-                  {e.coach_name && <div className="mt-0.5 flex items-start gap-2 text-[13px] text-slate-400"><Whistle className="mt-0.5 size-3.5 shrink-0" />Antrenor: {e.coach_name}</div>}
-                  <div className="mt-2 flex justify-end"><PdfButtons data={data} e={e} awardName={a.name} /></div>
+                <li key={id} className="mt-3 first:mt-0">
+                  <EntryCard e={e} lead={<MedalArt tier={1} />} kicker={`Nr. ${e.start_number ?? "—"}`} chips footer={<span className="ml-auto"><PdfButtons data={data} e={e} awardName={a.name} /></span>} />
                 </li>
               ) : null;
             })}
