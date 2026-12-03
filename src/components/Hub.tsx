@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowRight, CalendarDays, MapPin, MonitorPlay, Plus, Radio, Settings, Sparkles, Trophy, Tv } from "lucide-react";
-import { GroupIcon, ScorePaddleIcon } from "./DanceIcons";
+import { ArrowRight, CalendarDays, MapPin, MonitorPlay, Plus, Radio, Settings, Sparkles, Tv } from "lucide-react";
+import { GroupIcon, JuryIcon, TrophyIcon } from "./DanceIcons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { publicGet } from "@/lib/client/api";
@@ -10,7 +10,7 @@ import type { Competition } from "@/lib/types";
 import { Badge, LiveBadge, Spinner, TopBar } from "./ui";
 
 const TILES = [
-  { href: "/judge", label: "Juriu", desc: "Tabletă de jurizare tactilă: check-in, note pe criterii, departajări — merge și offline.", icon: ScorePaddleIcon, glow: "#a78bfa" },
+  { href: "/judge", label: "Juriu", desc: "Tabletă de jurizare tactilă: check-in, note pe criterii, departajări — merge și offline.", icon: JuryIcon, glow: "#a78bfa" },
   { href: "/desk", label: "Masa tehnică", desc: "Consola regizorului: intrarea pe scenă, progresul juriului, alerte și publicare.", icon: MonitorPlay, glow: "#22d3ee" },
   { href: "/admin", label: "Administrare", desc: "Competiții, regulamente, criterii, praguri, premii și participanți.", icon: Settings, glow: "#f0abfc" },
 ];
@@ -94,7 +94,7 @@ export function Hub() {
         <section id="competitii" className="flex scroll-mt-20 flex-col gap-5">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-white"><Trophy className="size-6 text-amber-300" /> Competiții</h2>
+              <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-white"><TrophyIcon className="size-7" /> Competiții</h2>
               <p className="text-sm text-slate-500">Evenimente publice — rezultate live, ordine de intrare și diplome.</p>
             </div>
           </div>
@@ -105,7 +105,7 @@ export function Hub() {
               <div className="relative">
                 <div className="absolute inset-0 -z-10 rounded-full bg-amber-400/30 blur-2xl" />
                 <span className="flex size-20 items-center justify-center rounded-3xl bg-[radial-gradient(circle_at_30%_25%,rgb(252_211_77/0.45),rgb(124_58_237/0.15)_70%)] ring-1 ring-white/15">
-                  <Trophy className="size-10 text-amber-200 drop-shadow-[0_0_12px_rgb(252_211_77/0.8)]" />
+                  <TrophyIcon className="size-12 drop-shadow-[0_0_12px_rgb(252_211_77/0.6)]" />
                 </span>
               </div>
               <div>
@@ -145,7 +145,7 @@ export function Hub() {
                     </div>
                     <div className="relative z-10 mt-4 flex gap-2">
                       <Link href={`/e/${c.slug}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/10 transition hover:bg-white/[0.12]">
-                        <Trophy className="size-3.5" /> Rezultate
+                        <TrophyIcon className="size-4" /> Rezultate
                       </Link>
                       <Link href={`/e/${c.slug}/screen`} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 ring-1 ring-white/10 transition hover:bg-white/[0.07] hover:text-white">
                         <Tv className="size-3.5" /> Ecran TV

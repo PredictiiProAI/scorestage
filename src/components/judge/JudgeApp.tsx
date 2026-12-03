@@ -1,7 +1,7 @@
 "use client";
 
 import { LogIn, LogOut, ShieldCheck, Wifi, WifiOff } from "lucide-react";
-import { ScorePaddleIcon } from "../DanceIcons";
+import { JuryIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -215,7 +215,7 @@ function JoinScreen({
       <div className="glass enter p-6 sm:p-7">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <span className="flex size-16 items-center justify-center rounded-2xl bg-[radial-gradient(circle_at_30%_25%,rgb(167_139_250/0.6),rgb(124_58_237/0.12)_70%)] ring-1 ring-white/15 shadow-[0_0_50px_-8px_#7c3aed]">
-            <ScorePaddleIcon className="size-8 text-white" />
+            <JuryIcon className="size-12" />
           </span>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-white">Intrare juriu</h1>

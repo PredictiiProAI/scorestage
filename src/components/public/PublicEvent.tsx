@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Trophy, Whistle, Wifi } from "lucide-react";
-import { FormatIcon } from "../DanceIcons";
+import { ArrowLeft, Award, BookOpen, Building2, CalendarDays, Download, FileText, MapPin, MonitorPlay, Search, Whistle, Wifi } from "lucide-react";
+import { FormatIcon, MedalIcon, TrophyIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -85,8 +85,8 @@ export function PublicEvent({ slug }: { slug: string }) {
           onChange={setTab}
           tabs={[
             { id: "live", label: "Ordine de intrare", icon: <FileText className="size-4" /> },
-            { id: "results", label: `Rezultate (${publishedCats.length})`, icon: <Trophy className="size-4" /> },
-            { id: "awards", label: `Premii speciale (${data.awards.length})`, icon: <Award className="size-4" /> },
+            { id: "results", label: `Rezultate (${publishedCats.length})`, icon: <TrophyIcon className="size-5" /> },
+            { id: "awards", label: `Premii speciale (${data.awards.length})`, icon: <MedalIcon className="size-5" /> },
           ]}
         />
         <div key={tab} className="contents">
@@ -208,7 +208,7 @@ function Awards({ data }: { data: PublicData }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {data.awards.map((a) => (
-        <Card key={a.id} title={<span className="flex items-center gap-2"><Trophy className="size-5 text-amber-400" /> {a.name}</span>}>
+        <Card key={a.id} title={<span className="flex items-center gap-2"><TrophyIcon className="size-7" /> {a.name}</span>}>
           {a.prize_label && <p className="mb-2 text-sm text-slate-400">{a.prize_label}</p>}
           <ol>
             {a.winners.map((id) => {

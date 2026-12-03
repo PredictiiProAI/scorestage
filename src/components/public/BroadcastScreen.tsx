@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Maximize, Trophy } from "lucide-react";
-import { PodiumIllustration, StageIllustration } from "../DanceIcons";
+import { ArrowLeft, Maximize } from "lucide-react";
+import { PodiumIllustration, StageIllustration, TrophyIcon } from "../DanceIcons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members, membersShort } from "@/lib/labels";
@@ -141,7 +141,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
           {panel ? (
             <div key={slide} className="flex flex-1 flex-col">
               <div className="reveal mb-6 flex items-center gap-3 text-2xl font-black sm:gap-4 sm:text-4xl tracking-tight">
-                <Trophy className="size-8 shrink-0 text-amber-300 sm:size-11 drop-shadow-[0_0_16px_rgb(251_191_36/0.8)]" /> <span className="led truncate">{panel.title}</span>
+                <TrophyIcon className="size-9 sm:size-12 drop-shadow-[0_0_16px_rgb(251_191_36/0.6)]" /> <span className="led truncate">{panel.title}</span>
               </div>
               <ul className="flex flex-col gap-4">
                 {panel.rows.map((r, i) => (
