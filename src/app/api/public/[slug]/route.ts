@@ -2,6 +2,7 @@ import { db, handle, HttpError, must } from "@/lib/server/db";
 import { loadBundle, visibilityOf } from "@/lib/server/data";
 import { cascadeOrder, categoryKey, computeAll, computeAward } from "@/lib/scoring";
 import type { Competition } from "@/lib/types";
+import { parseAnnouncement } from "@/lib/announce";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
           total_score: s.total_score,
         })),
       awards,
+      announcements: b.announcements.slice(-3).map(parseAnnouncement),
     };
   });
 }

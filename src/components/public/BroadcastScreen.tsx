@@ -12,6 +12,7 @@ import { usePublicEvent } from "./usePublicEvent";
 import { ScreenQr } from "../PublicQr";
 import { NameSpotlight, NamesGrid } from "../MembersLink";
 import { TvShowcase } from "./TvShowcase";
+import { TvAnnouncement } from "./Announcements";
 
 export function BroadcastScreen({ slug }: { slug: string }) {
   const router = useRouter();
@@ -177,6 +178,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
           )}
         </section>
       </div>
+      <TvAnnouncement items={data.announcements ?? []} slide={slide} />
     </div>
   );
 }

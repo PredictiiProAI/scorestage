@@ -1,4 +1,5 @@
 import { db, fetchAll, handle, HttpError, must } from "@/lib/server/db";
+import { ANNOUNCE_KIND, TONES, type Tone } from "@/lib/announce";
 import { assertCompetition, requireStaff, requireSuper, type Staff } from "@/lib/server/auth";
 import { loadBundle, loadCompetition, randomCode, randomPin, recompute } from "@/lib/server/data";
 import { attachRulebook } from "@/lib/server/rulebookStore";
@@ -492,6 +493,21 @@ async function act(staff: Staff, b: Body) {
     case "resolveAlert": {
       const id = cid();
       must(await db().from("desk_alerts").update({ resolved: true }).eq("id", str(b.alertId)).eq("competition_id", id), "alertă");
+      return { ok: true };
+    }
+
+    case "announce": {
+      const id = cid();
+      const text = str(b.text).slice(0, 160);
+      if (!text) throw new HttpError(400, "Scrie textul anunțului.");
+      const tone: Tone = TONES.includes(b.tone as Tone) ? (b.tone as Tone) : "info";
+      must(await db().from("desk_alerts").insert({ competition_id: id, kind: ANNOUNCE_KIND, message: JSON.stringify({ text, tone }) }), "anunț");
+      return { ok: true };
+    }
+
+    case "endAnnouncement": {
+      const id = cid();
+      must(await db().from("desk_alerts").update({ resolved: true }).eq("id", str(b.alertId)).eq("competition_id", id).eq("kind", ANNOUNCE_KIND), "anunț");
       return { ok: true };
     }
 

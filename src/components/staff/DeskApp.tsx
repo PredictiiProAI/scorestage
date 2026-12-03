@@ -2,7 +2,7 @@
 
 import { PublicQrButton } from "../PublicQr";
 import { MembersLink } from "../MembersLink";
-import { AlertTriangle, Bell, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Unlock, Vote, Wifi } from "lucide-react";
+import { AlertTriangle, Bell, Megaphone, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, MonitorPlay, Play, Search, Unlock, Vote, Wifi } from "lucide-react";
 import { JuryIcon, TrophyIcon } from "../DanceIcons";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
@@ -18,8 +18,9 @@ import { ClubPacksButton, DiplomasButton } from "./DiplomasButton";
 import { SeatsPanel, isOnline } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
 import { PublishBoard, categoryStates, useReadyNotifications } from "./PublishBoard";
+import { AnnouncePanel } from "./AnnouncePanel";
 
-type Tab = "floor" | "judges" | "results" | "ties" | "alerts";
+type Tab = "floor" | "judges" | "results" | "ties" | "alerts" | "announce";
 type Run = (a: string, b?: Record<string, unknown>, k?: string) => Promise<unknown>;
 
 export function DeskApp() {
@@ -117,6 +118,7 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
           { id: "results", label: `Rezultate & publicare${ready ? ` (${ready} gata)` : ""}`, icon: <TrophyIcon className="size-5" /> },
           { id: "ties", label: "Departajări", icon: <Vote className="size-4" /> },
           { id: "alerts", label: `Alerte${bundle.alerts.length ? ` (${bundle.alerts.length})` : ""}`, icon: <Bell className="size-4" /> },
+          { id: "announce", label: `Anunțuri public${bundle.announcements.length ? ` (${bundle.announcements.length})` : ""}`, icon: <Megaphone className="size-4" /> },
         ]}
       />
       {tab === "floor" && <FloorTab bundle={bundle} computed={computed} run={run} busy={busy} />}
@@ -124,6 +126,7 @@ function DeskBody({ bundle, run, busy, tab, setTab }: { bundle: CompetitionBundl
       {tab === "results" && <PublishBoard bundle={bundle} computed={computed} run={run} cats={cats} />}
       {tab === "ties" && <TiesTab bundle={bundle} computed={computed} run={run} busy={busy} />}
       {tab === "alerts" && <AlertsTab bundle={bundle} run={run} />}
+      {tab === "announce" && <AnnouncePanel bundle={bundle} run={run} />}
     </main>
   );
 }

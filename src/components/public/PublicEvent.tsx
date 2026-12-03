@@ -11,6 +11,7 @@ import type { Entry } from "@/lib/types";
 import { Badge, Button, Card, Input, LiveBadge, Modal, Notice, Spinner, Tabs, ThemeToggle, cx } from "../ui";
 import { usePublicEvent, type PublicData } from "./usePublicEvent";
 import { NameSpotlight } from "../MembersLink";
+import { PublicAnnouncements } from "./Announcements";
 import { later } from "@/lib/client/live";
 
 type Tab = "live" | "results" | "awards";
@@ -106,6 +107,7 @@ export function PublicEvent({ slug }: { slug: string }) {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+        <PublicAnnouncements items={data.announcements ?? []} slug={slug} />
         {c.status === "completed" && <Notice kind="success">Competiția s-a încheiat. Mulțumim tuturor participanților!</Notice>}
         {active && (
           <div key={active.id} className="glass stage-card enter relative overflow-hidden p-4 sm:p-5">

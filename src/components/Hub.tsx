@@ -1,19 +1,49 @@
 "use client";
 
-import { ArrowRight, CalendarDays, MapPin, MonitorPlay, Plus, Radio, Settings, Sparkles, Tv } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, KeyRound, MapPin, MonitorPlay, Radio, Settings, Sparkles, Tv } from "lucide-react";
 import { GroupIcon, JuryIcon, TrophyIcon } from "./DanceIcons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { publicGet } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, fmtDate } from "@/lib/labels";
 import type { Competition } from "@/lib/types";
-import { Badge, LiveBadge, Spinner, TopBar } from "./ui";
+import { Badge, LiveBadge, Modal, Spinner, TopBar } from "./ui";
 
-const TILES = [
-  { href: "/judge", label: "Juriu", desc: "Tabletă de jurizare tactilă: check-in, note pe criterii, departajări — merge și offline.", icon: JuryIcon, glow: "#a78bfa" },
-  { href: "/desk", label: "Masa tehnică", desc: "Consola regizorului: intrarea pe scenă, progresul juriului, alerte și publicare.", icon: MonitorPlay, glow: "#22d3ee" },
-  { href: "/admin", label: "Administrare", desc: "Competiții, regulamente, criterii, praguri, premii și participanți.", icon: Settings, glow: "#f0abfc" },
+const STAFF = [
+  { href: "/desk", label: "Masa tehnică", desc: "Scena, juriul, anunțuri și publicarea rezultatelor.", icon: MonitorPlay, glow: "#22d3ee" },
+  { href: "/admin", label: "Administrare", desc: "Competiții, participanți, criterii, praguri și premii.", icon: Settings, glow: "#f0abfc" },
+  { href: "/judge", label: "Juriu", desc: "Tabletă sau telefon pentru jurați: check-in și notare.", icon: JuryIcon, glow: "#a78bfa" },
 ];
+
+function StaffAccess() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="btn-shine inline-flex items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 py-1.5 text-sm font-medium text-white ring-1 ring-white/15 transition hover:bg-white/[0.12]">
+        <KeyRound className="size-4" /> Acces staff
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} dismissable sheet title={<span className="flex items-center gap-2"><KeyRound className="size-5 text-violet-300" /> Acces staff</span>}>
+        <p className="mb-4 text-sm text-slate-400">Doar pentru organizatori și jurați. Ai nevoie de codul primit de la organizator.</p>
+        <ul className="flex flex-col gap-2">
+          {STAFF.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} className="group flex items-center gap-4 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08]">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl ring-1 ring-white/15" style={{ background: `radial-gradient(circle at 30% 25%, ${t.glow}55, ${t.glow}12 70%)`, boxShadow: `0 0 30px -10px ${t.glow}` }}>
+                  <t.icon className="size-6 text-white" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-white">{t.label}</span>
+                  <span className="block text-sm text-slate-400">{t.desc}</span>
+                </span>
+                <ArrowRight className="size-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    </>
+  );
+}
 
 export function Hub() {
   const [list, setList] = useState<Competition[] | null>(null);
@@ -32,8 +62,7 @@ export function Hub() {
     <div className="flex flex-1 flex-col">
       <TopBar>
         <Link href="/ghid" className="rounded-lg px-3 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white">Ghid</Link>
-        <Link href="/admin" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white sm:block">Administrare</Link>
-        <Link href="/judge" className="btn-shine rounded-lg bg-white/[0.08] px-3 py-1.5 text-sm font-medium text-white ring-1 ring-white/15 transition hover:bg-white/[0.12]">Intră ca jurat</Link>
+        <StaffAccess />
       </TopBar>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-12 sm:px-6 md:py-20 lg:px-8">
@@ -49,15 +78,15 @@ export function Hub() {
             live pe <span className="text-gradient">ScoreStage</span>
           </h1>
           <p className="enter mt-6 max-w-2xl text-base text-slate-400 md:text-lg" style={{ ["--d" as string]: "160ms" }}>
-            Jurizare în timp real pentru orice competiție — sport, dans, acrobatică, gimnastică sau talent. Criterii configurabile, tablete pentru juriu, masă tehnică și ecran de broadcast.
+            Urmărește competițiile în timp real: cine e pe scenă, ordinea de intrare și cât mai e până la dansul tău. Fără cont, de pe telefon, tabletă sau TV.
           </p>
           <div className="enter mt-8 flex flex-wrap items-center justify-center gap-3" style={{ ["--d" as string]: "240ms" }}>
-            <Link href="/admin" className="btn-shine inline-flex h-12 items-center gap-2 rounded-xl bg-[linear-gradient(135deg,#7c3aed,#4f46e5_55%,#0891b2)] px-6 font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_14px_40px_-12px_#7c3aed] transition active:scale-[0.98]">
-              Creează o competiție <ArrowRight className="size-4" />
-            </Link>
-            <a href="#competitii" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-6 font-medium text-slate-200 backdrop-blur transition hover:border-white/20 hover:bg-white/[0.08]">
-              <Radio className="size-4 text-rose-400" /> Evenimente live
+            <a href="#competitii" className="btn-shine inline-flex h-12 items-center gap-2 rounded-xl bg-[linear-gradient(135deg,#7c3aed,#4f46e5_55%,#0891b2)] px-6 font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_14px_40px_-12px_#7c3aed] transition active:scale-[0.98]">
+              <Radio className="size-4" /> Evenimente live <ArrowRight className="size-4" />
             </a>
+            <Link href="/ghid" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-6 font-medium text-slate-200 backdrop-blur transition hover:border-white/20 hover:bg-white/[0.08]">
+              <BookOpen className="size-4" /> Ghid pentru spectatori
+            </Link>
           </div>
           <div className="enter mt-10 flex items-end gap-1.5" style={{ ["--d" as string]: "320ms" }} aria-hidden>
             {[18, 30, 46, 64, 46, 30, 18].map((h, i) => (
@@ -66,36 +95,12 @@ export function Hub() {
           </div>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-3">
-          {TILES.map((t, i) => (
-            <Link
-              key={t.href}
-              href={t.href}
-              className="glass glass-hover glow-border enter group flex flex-col gap-4 p-6"
-              style={{ ["--accent" as string]: t.glow, ["--d" as string]: `${380 + i * 80}ms` }}
-            >
-              <span
-                className="flex size-12 items-center justify-center rounded-2xl ring-1 ring-white/15 transition duration-300 group-hover:scale-110"
-                style={{ background: `radial-gradient(circle at 30% 25%, ${t.glow}55, ${t.glow}12 70%)`, boxShadow: `0 0 30px -8px ${t.glow}` }}
-              >
-                <t.icon className="size-6 text-white" />
-              </span>
-              <div>
-                <div className="flex items-center gap-2 text-lg font-semibold text-white">
-                  {t.label}
-                  <ArrowRight className="size-4 -translate-x-2 opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100" style={{ color: t.glow }} />
-                </div>
-                <p className="mt-1 text-sm leading-relaxed text-slate-400">{t.desc}</p>
-              </div>
-            </Link>
-          ))}
-        </section>
 
         <section id="competitii" className="flex scroll-mt-20 flex-col gap-5">
           <div className="flex items-end justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-white"><TrophyIcon className="size-7" /> Competiții</h2>
-              <p className="text-sm text-slate-500">Evenimente publice — rezultate live, ordine de intrare și diplome.</p>
+              <p className="text-sm text-slate-500">Evenimente publice: ordinea de intrare live și rezultatele, după premiere.</p>
             </div>
           </div>
           {list === null ? (
@@ -110,11 +115,8 @@ export function Hub() {
               </div>
               <div>
                 <div className="text-lg font-semibold text-white">{error ? "Nu am putut încărca evenimentele" : "Nicio competiție publică încă"}</div>
-                <p className="mt-1 max-w-md text-sm text-slate-400">{error || "Creează prima competiție, configurează criteriile și treci-o pe „Live” ca să apară aici."}</p>
+                <p className="mt-1 max-w-md text-sm text-slate-400">{error || "Competițiile apar aici când organizatorul le pornește."}</p>
               </div>
-              <Link href="/admin" className="btn-shine inline-flex h-10 items-center gap-2 rounded-xl bg-[linear-gradient(135deg,#7c3aed,#0891b2)] px-5 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_#7c3aed]">
-                <Plus className="size-4" /> Competiție nouă
-              </Link>
             </div>
           ) : (
             <ul className="grid gap-4 md:grid-cols-2">

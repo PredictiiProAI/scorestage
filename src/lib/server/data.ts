@@ -1,6 +1,7 @@
 import "server-only";
 import { db, fetchAll, HttpError, must } from "./db";
 import { categoryKey, computeAll } from "../scoring";
+import { ANNOUNCE_KIND } from "../announce";
 import type {
   CategoryVisibility,
   Competition,
@@ -36,7 +37,8 @@ export async function loadBundle(id: string): Promise<CompetitionBundle> {
       fetchAll<TieBreak>("tie_breaks", "*", by, "created_at"),
       fetchAll<DeskAlert>("desk_alerts", "*", [...by, { col: "resolved", eq: "false" }], "created_at"),
     ]);
-  return { competition, criteria, thresholds, awards, seats, visibility, entries, scores, tieBreaks, alerts };
+  const isAnn = (a: DeskAlert) => a.kind === ANNOUNCE_KIND;
+  return { competition, criteria, thresholds, awards, seats, visibility, entries, scores, tieBreaks, alerts: alerts.filter((a) => !isAnn(a)), announcements: alerts.filter(isAnn) };
 }
 
 export function visibilityOf(visibility: CategoryVisibility[], key: string) {

@@ -306,7 +306,7 @@ export function InstallButton() {
 /* Theme */
 type Theme = "dark" | "light";
 const themeListeners = new Set<() => void>();
-const readTheme = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+const readTheme = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
 function setTheme(t: Theme) {
   document.documentElement.dataset.theme = t;
@@ -324,7 +324,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       return () => themeListeners.delete(l);
     },
     readTheme,
-    () => "dark" as Theme,
+    () => "light" as Theme,
   );
   const light = theme === "light";
   const label = light ? "Temă întunecată" : "Temă deschisă";

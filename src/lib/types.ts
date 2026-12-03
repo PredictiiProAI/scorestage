@@ -156,4 +156,5 @@ export interface CompetitionBundle {
   scores: Score[];
   tieBreaks: TieBreak[];
   alerts: DeskAlert[];
+  announcements: DeskAlert[];
 }

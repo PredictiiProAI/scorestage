@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { publicGet, type ApiError } from "@/lib/client/api";
 import { later, useLiveRefresh } from "@/lib/client/live";
 import type { PublicScore, PublicSeat } from "@/lib/client/pdf";
+import type { Announcement } from "@/lib/announce";
 import { categoryKey } from "@/lib/scoring";
 import type { CategoryVisibility, Competition, Criterion, Entry, PlacementThreshold, SpecialAward, Visibility } from "@/lib/types";
 
@@ -16,6 +17,7 @@ export interface PublicData {
   entries: Entry[];
   scores: PublicScore[];
   awards: (SpecialAward & { winners: string[] })[];
+  announcements?: Announcement[];
 }
 
 export function usePublicEvent(slug: string, pollMs = 20000) {
@@ -35,7 +37,7 @@ export function usePublicEvent(slug: string, pollMs = 20000) {
   }, [slug]);
   useEffect(() => later(load), [load]);
   const connected = useLiveRefresh(data?.competition.id, load, {
-    tables: ["competitions", "entries", "category_visibility", "special_awards", "tie_breaks"],
+    tables: ["competitions", "entries", "category_visibility", "special_awards", "tie_breaks", "desk_alerts"],
     pollMs,
     debounceMs: 800,
   });
