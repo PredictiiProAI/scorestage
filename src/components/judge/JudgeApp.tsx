@@ -300,9 +300,10 @@ function CheckIn({ onDone }: { onDone: () => void }) {
           <Field label="Titlu / rol" hint="Ex.: Arbitru internațional, Președinte juriu">
             <Input value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="Semnătură">
+          <div className="flex flex-col gap-1.5 text-sm">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Semnătură</span>
             <SignaturePad onChange={setSig} />
-          </Field>
+          </div>
           {error && <Notice kind="error">{error}</Notice>}
           <Button type="submit" size="lg" loading={busy} disabled={name.trim().length < 3}>Trimite check-in</Button>
         </form>
