@@ -1,5 +1,5 @@
 /* ScoreStage service worker */
-const VERSION = "ss-v1";
+const VERSION = "ss-v1-art1";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const PRECACHE = ["/", "/judge", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
