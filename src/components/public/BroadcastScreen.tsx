@@ -43,7 +43,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
   const c = data.competition;
   const idx = data.entries.findIndex((e) => e.id === c.active_entry_id);
   const active = idx >= 0 ? data.entries[idx] : null;
-  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? (members(active).length > 3 ? 1 : 2) : 5);
+  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? (members(active).length > 3 ? 1 : 2) : 4);
   const panel = panels.length ? panels[slide % panels.length] : null;
 
   const goBack = () => {
@@ -125,7 +125,10 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                   <li key={e.id} className={cx("reveal flex items-center gap-3 text-lg sm:gap-5 sm:text-3xl", i === 0 ? "font-bold text-white" : "text-slate-400")} style={{ ["--d" as string]: `${i * 90}ms` }}>
                     <span className={cx("tabular w-14 shrink-0 rounded-xl py-1 text-center sm:w-28", i === 0 ? "bg-white/10 ring-1 ring-[var(--accent)]" : "")}>#{e.start_number ?? "—"}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block line-clamp-2 sm:truncate">{e.entry_name}</span>
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+                        <span className="line-clamp-2 min-w-0 sm:truncate">{e.entry_name}</span>
+                        <TvChips k={categoryKey(e)} />
+                      </span>
                       {members(e).length > 3 ? (
                         <span className="block truncate text-sm font-normal text-slate-300 sm:text-xl">{membersShort(e)} sportivi</span>
                       ) : members(e).length > 0 && <span className="block line-clamp-2 text-sm font-normal text-slate-300 sm:truncate sm:text-xl">{membersShort(e)}</span>}
@@ -177,5 +180,17 @@ export function BroadcastScreen({ slug }: { slug: string }) {
         </section>
       </div>
     </div>
+  );
+}
+
+const CHIP = ["bg-sky-500/15 text-sky-200 ring-sky-400/30", "bg-amber-500/15 text-amber-200 ring-amber-400/30", "bg-fuchsia-500/15 text-fuchsia-200 ring-fuchsia-400/30"];
+
+function TvChips({ k }: { k: string }) {
+  return (
+    <span className="flex shrink-0 flex-wrap gap-1.5 sm:flex-nowrap">
+      {categoryLabel(k).split(" · ").map((t, i) => (
+        <span key={i} className={cx("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset sm:px-3 sm:text-base", CHIP[i % 3])}>{t}</span>
+      ))}
+    </span>
   );
 }
