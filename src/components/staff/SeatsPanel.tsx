@@ -1,20 +1,30 @@
 "use client";
 
-import { Check, KeyRound, QrCode, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, Copy, KeyRound, MessageCircle, QrCode, RotateCcw, Trash2, X } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { SEAT_STATUS_LABEL } from "@/lib/labels";
 import type { CompetitionBundle } from "@/lib/types";
-import { Badge, Button, Card, Modal, confirmDialog } from "../ui";
+import { Badge, Button, Card, Modal, confirmDialog, toast } from "../ui";
 
 export const isOnline = (iso: string | null) => !!iso && Date.now() - new Date(iso).getTime() < 75_000;
 
 export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: CompetitionBundle; run: (a: string, b?: Record<string, unknown>, k?: string) => Promise<unknown>; busy: string | null; showPins?: boolean }) {
-  const [qr, setQr] = useState<{ seat: number; url: string; img: string } | null>(null);
+  const [qr, setQr] = useState<{ seat: number; url: string; img: string; pin?: string } | null>(null);
   const code = bundle.competition.judge_join_code ?? "";
-  const openQr = async (seat: number) => {
-    const url = `${window.location.origin}/judge?code=${encodeURIComponent(code)}&seat=${seat}`;
-    setQr({ seat, url, img: await QRCode.toDataURL(url, { width: 360, margin: 1 }) });
+  const linkFor = (seat: number) => `${window.location.origin}/judge?code=${encodeURIComponent(code)}&seat=${seat}`;
+  const messageFor = (seat: number, pin?: string) => `${bundle.competition.name} · Juriu, locul ${seat}\nDeschide linkul pe tabletă sau telefon:\n${linkFor(seat)}${pin ? `\nPIN: ${pin}` : ""}`;
+  const copy = async (seat: number, pin?: string) => {
+    try {
+      await navigator.clipboard.writeText(messageFor(seat, pin));
+      toast.success(`Copiat: link și PIN pentru locul ${seat}`);
+    } catch {
+      toast.error("Copierea nu a mers. Deschide codul QR și copiază linkul de acolo.");
+    }
+  };
+  const openQr = async (seat: number, pin?: string) => {
+    const url = linkFor(seat);
+    setQr({ seat, pin, url, img: await QRCode.toDataURL(url, { width: 360, margin: 1 }) });
   };
   return (
     <Card title="Locuri juriu" actions={<span className="text-sm text-slate-400">Cod juriu: <b className="font-mono text-slate-100">{code}</b></span>}>
@@ -23,7 +33,7 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
           <thead className="text-left text-xs text-slate-400">
             <tr>
               <th className="py-1">Loc</th>
-              {showPins && <th>PIN</th>}
+              <th>PIN</th>
               <th>Jurat</th>
               <th>Status</th>
               <th>Conexiune</th>
@@ -34,7 +44,7 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
             {bundle.seats.map((s) => (
               <tr key={s.id} className="border-t border-white/[0.07]">
                 <td className="py-2 font-semibold">{s.seat_number}</td>
-                {showPins && <td className="font-mono">{s.seat_pin}</td>}
+                <td><span className="rounded-lg bg-white/[0.07] px-2 py-1 font-mono text-base font-bold tracking-[0.2em] text-white">{s.seat_pin ?? "—"}</span></td>
                 <td>
                   {s.judge_name ?? <span className="text-slate-500">—</span>}
                   {s.judge_title && <div className="text-xs text-slate-400">{s.judge_title}</div>}
@@ -52,7 +62,9 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
                       <Button size="sm" variant="danger" onClick={() => run("rejectSeat", { seatId: s.id }, `rj-${s.id}`)}><X className="size-4" /></Button>
                     </>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => openQr(s.seat_number)} title="Cod QR"><QrCode className="size-4" /></Button>
+                  <Button size="sm" variant="secondary" onClick={() => copy(s.seat_number, s.seat_pin)} title="Copiază linkul și PIN-ul"><Copy className="size-4" /> Copiază</Button>
+                  <a href={`https://wa.me/?text=${encodeURIComponent(messageFor(s.seat_number, s.seat_pin))}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" title="Trimite pe WhatsApp"><MessageCircle className="size-4 text-emerald-400" /> WhatsApp</Button></a>
+                  <Button size="sm" variant="ghost" onClick={() => openQr(s.seat_number, s.seat_pin)} title="Cod QR"><QrCode className="size-4" /></Button>
                   <Button size="sm" variant="ghost" title="Resetează locul (dezleagă dispozitivul)" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat, iar juratul va trebui să intre din nou.", { title: `Resetezi locul ${s.seat_number}?`, confirmLabel: "Resetează", danger: true })) && run("resetSeat", { seatId: s.id }, `rs-${s.id}`)}>
                     <RotateCcw className="size-4" />
                   </Button>
@@ -78,7 +90,9 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr.img} alt="Cod QR juriu" className="w-72 rounded-lg bg-white p-2" />
             <div className="break-all font-mono text-xs text-slate-400">{qr.url}</div>
+            {qr.pin && <div className="text-sm text-slate-400">PIN: <b className="font-mono text-2xl tracking-[0.25em] text-white">{qr.pin}</b></div>}
             <p className="text-sm text-slate-400">Juratul scanează codul, apoi introduce PIN-ul locului.</p>
+            <Button variant="secondary" onClick={() => copy(qr.seat, qr.pin)}><Copy className="size-4" /> Copiază linkul și PIN-ul</Button>
           </div>
         )}
       </Modal>
