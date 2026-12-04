@@ -509,6 +509,59 @@ async function act(staff: Staff, b: Body) {
       return { ok: true };
     }
 
+    case "importScores": {
+      const id = cid();
+      const items = Array.isArray(b.items) ? (b.items as Record<string, unknown>[]).slice(0, 5000) : [];
+      const [criteria, seats, entries, existing] = await Promise.all([
+        fetchAll<Criterion>("criteria", "*", [{ col: "competition_id", eq: id }]),
+        fetchAll<{ id: string }>("judge_seats", "id", [{ col: "competition_id", eq: id }]),
+        fetchAll<{ id: string }>("entries", "id", [{ col: "competition_id", eq: id }]),
+        fetchAll<{ entry_id: string; seat_id: string }>("scores", "entry_id,seat_id", [{ col: "competition_id", eq: id }]),
+      ]);
+      const seatIds = new Set(seats.map((x) => x.id));
+      const entryIds = new Set(entries.map((x) => x.id));
+      const have = new Set(existing.map((x) => `${x.entry_id}|${x.seat_id}`));
+      const rows = [];
+      let skipped = 0;
+      for (const it of items) {
+        const entryId = str(it.entryId);
+        const seatId = str(it.seatId);
+        if (!entryIds.has(entryId) || !seatIds.has(seatId)) throw new HttpError(400, "Fișierul nu aparține acestei competiții.");
+        if (have.has(`${entryId}|${seatId}`)) {
+          skipped++;
+          continue;
+        }
+        const values = (it.criteria_scores ?? {}) as Record<string, unknown>;
+        const clean: Record<string, number> = {};
+        for (const c of criteria) {
+          const v = num(values[c.id], NaN);
+          if (!Number.isFinite(v) || v < Number(c.min_score) || v > Number(c.max_score)) throw new HttpError(400, `Notă invalidă pentru „${c.name}”.`);
+          clean[c.id] = round(v);
+        }
+        const penalties = Math.max(0, num(it.penalties));
+        have.add(`${entryId}|${seatId}`);
+        rows.push({
+          competition_id: id,
+          entry_id: entryId,
+          seat_id: seatId,
+          criteria_scores: clean,
+          penalties,
+          total_score: judgeTotal(criteria, clean, penalties),
+          submitted_at: new Date().toISOString(),
+          unlocked_for_edit: false,
+          entered_by_desk: true,
+        });
+      }
+      if (rows.length) {
+        await takeSnapshot(id, "importScores");
+        for (let i = 0; i < rows.length; i += 500) {
+          must(await db().from("scores").upsert(rows.slice(i, i + 500), { onConflict: "entry_id,seat_id", ignoreDuplicates: true }), "import note");
+        }
+        await recompute(id);
+      }
+      return { added: rows.length, skipped };
+    }
+
     case "unlockScore":
     case "deleteScore": {
       const id = cid();

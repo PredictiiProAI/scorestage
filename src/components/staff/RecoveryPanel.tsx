@@ -31,6 +31,7 @@ const REASON: Record<string, string> = {
   replaceEntries: "Înainte de reimportul participanților",
   deleteEntries: "Înainte de ștergerea unor participanți",
   beforeRestore: "Înainte de o recuperare",
+  importScores: "Înainte de importul notelor din Excel",
 };
 
 const when = (iso: string) =>

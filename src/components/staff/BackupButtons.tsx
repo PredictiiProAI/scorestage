@@ -1,12 +1,13 @@
 "use client";
 
-import { FileSpreadsheet, Printer, UserRound, Users } from "lucide-react";
+import { FileSpreadsheet, Printer, Upload, UserRound, Users } from "lucide-react";
 import { useState } from "react";
+import { staffApi } from "@/lib/client/api";
 import { downloadPaperSheets } from "@/lib/client/pdf";
 import { ENTRY_STATUS_LABEL } from "@/lib/labels";
 import { categoryKey, categoryLabel, computeAll, computeAward, cascadeOrder } from "@/lib/scoring";
 import type { CompetitionBundle, JudgeSeat } from "@/lib/types";
-import { Button, Modal, toast } from "../ui";
+import { Button, Modal, Notice, confirmDialog, toast } from "../ui";
 
 const stamp = () => new Date().toLocaleString("sv-SE", { timeZone: "Europe/Bucharest" }).slice(0, 16).replace(" ", "_").replace(":", "-");
 
@@ -105,6 +106,115 @@ export async function exportJudgeSheets(b: CompetitionBundle, seats: JudgeSeat[]
   XLSX.writeFile(wb, `fisa-jurizare-${c.slug}${suffix}.xlsx`);
 }
 
+interface ImportItem {
+  entryId: string;
+  seatId: string;
+  criteria_scores: Record<string, number>;
+  penalties: number;
+}
+
+/** Citește fișele Excel completate de jurați. Rândurile goale sunt ignorate; cele incomplete sau în afara scalei sunt raportate. */
+async function parseJudgeSheets(b: CompetitionBundle, file: File) {
+  const XLSX = await import("xlsx");
+  const wb = XLSX.read(await file.arrayBuffer());
+  const crit = [...b.criteria].sort((x, y) => x.sort_order - y.sort_order);
+  const entries = new Map(b.entries.map((e) => [e.id, e]));
+  const seatByNo = new Map(b.seats.map((s) => [s.seat_number, s]));
+  const have = new Set(b.scores.map((x) => `${x.entry_id}|${x.seat_id}`));
+  const items: ImportItem[] = [];
+  const errors: string[] = [];
+  let existing = 0;
+  const num = (v: unknown) => (v == null || v === "" ? null : parseFloat(String(v).replace(",", ".")));
+  for (const name of wb.SheetNames) {
+    const no = Number(/^Jurat\s+(\d+)$/i.exec(name.trim())?.[1]);
+    const seat = seatByNo.get(no);
+    if (!seat) {
+      errors.push(`Foaia „${name}” nu corespunde niciunui loc de jurat.`);
+      continue;
+    }
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, defval: null, raw: true });
+    const idCol = 4 + crit.length + 2;
+    if ((rows[2]?.length ?? 0) < idCol + 1) {
+      errors.push(`Foaia „${name}” nu are formatul fișei ScoreStage. Descarcă din nou fișa Excel.`);
+      continue;
+    }
+    for (const row of rows.slice(3)) {
+      const e = entries.get(String(row[idCol] ?? ""));
+      if (!e) continue;
+      const vals = crit.map((_, i) => num(row[4 + i]));
+      const pen = num(row[4 + crit.length]);
+      if (vals.every((v) => v == null) && !pen) continue;
+      const label = `Jurat ${no}, #${e.start_number ?? "—"} ${e.entry_name}`;
+      const bad = crit.findIndex((c, i) => vals[i] == null || !Number.isFinite(vals[i]!) || vals[i]! < c.min_score || vals[i]! > c.max_score);
+      if (bad >= 0) {
+        const c = crit[bad];
+        errors.push(`${label}: ${vals[bad] == null ? "lipsește nota" : "notă în afara scalei"} la „${c.short_name || c.name}” (${c.min_score}–${c.max_score}).`);
+        continue;
+      }
+      if (pen != null && (!Number.isFinite(pen) || pen < 0)) {
+        errors.push(`${label}: penalizare invalidă.`);
+        continue;
+      }
+      if (have.has(`${e.id}|${seat.id}`)) {
+        existing++;
+        continue;
+      }
+      items.push({ entryId: e.id, seatId: seat.id, criteria_scores: Object.fromEntries(crit.map((c, i) => [c.id, vals[i]!])), penalties: pen ?? 0 });
+    }
+  }
+  return { items, errors, existing };
+}
+
+function ImportScores({ bundle }: { bundle: CompetitionBundle }) {
+  const [res, setRes] = useState<Awaited<ReturnType<typeof parseJudgeSheets>> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    try {
+      setRes(await parseJudgeSheets(bundle, f));
+    } catch (e) {
+      toast.error(`Nu pot citi fișierul: ${(e as Error).message}`);
+    }
+  };
+  const save = async () => {
+    if (!res?.items.length) return;
+    if (!(await confirmDialog(`Adaug ${res.items.length} note în platformă, ca note de rezervă. Notele trimise deja de pe tablete nu se modifică. Înainte se salvează o copie de siguranță.`, { title: "Importezi notele?", confirmLabel: "Importă" }))) return;
+    setBusy(true);
+    try {
+      const r = await staffApi<{ added: number; skipped: number }>("importScores", { competitionId: bundle.competition.id, items: res.items });
+      toast.success(`${r.added} note importate`);
+      setRes(null);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-4 border-t border-white/[0.07] pt-4">
+      <div className="mb-1 text-sm font-semibold">Importă notele din Excel</div>
+      <p className="mb-2 text-xs text-slate-400">Încarci fișa Excel completată de jurat. Rândurile goale sunt ignorate, iar notele deja trimise de pe tabletă nu se modifică.</p>
+      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-2 text-sm font-medium ring-1 ring-white/10 transition hover:bg-white/10">
+        <Upload className="size-4" /> Alege fișierul Excel
+        <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      {res && (
+        <div className="mt-3 flex flex-col gap-2">
+          <Notice kind={res.items.length ? "success" : "info"}>
+            {res.items.length} note noi de importat{res.existing ? ` · ${res.existing} există deja în platformă` : ""}{res.errors.length ? ` · ${res.errors.length} rânduri cu probleme` : ""}
+          </Notice>
+          {res.errors.length > 0 && (
+            <ul className="max-h-40 overflow-y-auto rounded-xl bg-rose-500/10 p-2 text-xs text-rose-300 ring-1 ring-rose-400/20">
+              {res.errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          )}
+          <Button disabled={!res.items.length} loading={busy} onClick={save}><Upload className="size-4" /> Importă {res.items.length} note</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BackupButtons({ bundle }: { bundle: CompetitionBundle }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [paper, setPaper] = useState(false);
@@ -145,6 +255,7 @@ export function BackupButtons({ bundle }: { bundle: CompetitionBundle }) {
             </li>
           ))}
         </ul>
+        <ImportScores bundle={bundle} />
       </Modal>
     </>
   );
