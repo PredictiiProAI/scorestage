@@ -1,9 +1,9 @@
 "use client";
 
-import { Award, Building2, FileText } from "lucide-react";
+import { Award, Building2, FileText, Package } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cascadeOrder, categoryKey, categoryLabel, computeAll, computeAward } from "@/lib/scoring";
-import { diplomaRank, downloadCertificates, downloadScoresheets, type CertificateInput } from "@/lib/client/pdf";
+import { diplomaRank, downloadCertificates, downloadClubPack, downloadScoresheets, type CertificateInput } from "@/lib/client/pdf";
 import type { CompetitionBundle, Entry } from "@/lib/types";
 import { Button, Modal, toast } from "../ui";
 
@@ -107,7 +107,7 @@ export function ClubPacksButton({ bundle }: { bundle: CompetitionBundle }) {
         <Building2 className="size-4" /> Pe cluburi ({clubs.length})
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Fișe și diplome pe cluburi" wide>
-        <p className="mb-3 text-sm text-slate-400">PDF-uri pentru printare sau trimis fiecărei școli. Merg și dacă rezultatele nu sunt publicate: publicul nu le vede.</p>
+        <p className="mb-3 text-sm text-slate-400">Fiecare club primește doar diplomele și fișele dansurilor lui. „Pachet club” le pune pe toate într-un singur PDF: diploma, apoi fișa tehnică, pentru fiecare dans. Merg și dacă rezultatele nu sunt publicate; publicul nu le vede.</p>
         <div className="mb-3">
           <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => run("all", (p) => downloadScoresheets(sheetsAll, name, p))}>
             <FileText className="size-4" /> {label("all", `Toate fișele (${sheetsAll.length})`)}
@@ -118,6 +118,9 @@ export function ClubPacksButton({ bundle }: { bundle: CompetitionBundle }) {
             <li key={club} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/[0.06]">
               <Building2 className="size-4 shrink-0 text-slate-500" />
               <span className="min-w-0 flex-1 font-semibold text-slate-100">{club}</span>
+              <Button size="sm" disabled={!!busy} onClick={() => run(`p-${club}`, (p) => downloadClubPack(g.diplomas, `${name} ${club}`, p))} title="Un singur PDF: diploma și fișa tehnică pentru fiecare dans al clubului">
+                <Package className="size-4" /> {label(`p-${club}`, "Pachet club")}
+              </Button>
               <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => run(`s-${club}`, (p) => downloadScoresheets(g.sheets, `${name} ${club}`, p))}>
                 <FileText className="size-4" /> {label(`s-${club}`, `Fișe (${g.sheets.length})`)}
               </Button>

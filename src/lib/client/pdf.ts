@@ -586,6 +586,25 @@ export async function downloadCertificates(list: CertificateInput[], name: strin
   doc.save(`diplome-${fileName(name)}.pdf`);
 }
 
+/** Pachetul unui club: pentru fiecare dans diploma, urmată de fișa tehnică; la final diplomele premiilor speciale. */
+export async function downloadClubPack(list: CertificateInput[], name: string, onProgress?: (done: number, total: number) => void) {
+  const doc = await newDoc("l");
+  const cache: ImageCache = new Map();
+  const ordered = [...list.filter((x) => !x.awardName), ...list.filter((x) => x.awardName)];
+  for (let i = 0; i < ordered.length; i++) {
+    const p = ordered[i];
+    if (i > 0) doc.addPage("a4", "l");
+    await drawCertificate(doc, p, cache);
+    if (!p.awardName) {
+      doc.addPage("a4", "p");
+      await drawScoresheet(doc, p);
+    }
+    onProgress?.(i + 1, ordered.length);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  doc.save(`pachet-${fileName(name)}.pdf`);
+}
+
 async function drawCertificate(doc: JsPDF, p: CertificateInput, cache?: ImageCache) {
   const { entry, competition: c } = p;
   const W = doc.internal.pageSize.getWidth();
