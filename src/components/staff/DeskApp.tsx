@@ -51,7 +51,7 @@ function Desk({ initial, logout }: { initial: string | null; logout: () => void 
         <span className={cx("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1", connected ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30" : "bg-white/[0.05] text-slate-400 ring-white/10")}>
           {connected ? <LiveDot /> : <Wifi className="size-3.5" />} {connected ? "Realtime" : "Polling"}
         </span>
-        <Link href="/admin" aria-label="Administrare" title="Administrare"><Button size="sm" variant="secondary"><Settings2 className="size-4" /> <span className="hidden sm:inline">Administrare</span></Button></Link>
+        <Link href="/admin" onClick={() => cid && localStorage.setItem("ss_desk_cid", cid)} aria-label="Administrare" title="Administrare"><Button size="sm" variant="secondary"><Settings2 className="size-4" /> <span className="hidden sm:inline">Administrare</span></Button></Link>
         <AssistantButton mode="staff" competitionId={cid} />
         <GuideButton parts={["masa", "departajare", "juriu", "admin"]} />
         <LogoutButton onClick={logout} />
