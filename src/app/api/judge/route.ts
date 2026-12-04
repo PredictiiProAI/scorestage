@@ -169,6 +169,20 @@ async function act(req: Request, b: Body) {
       };
     }
 
+    case "unlock": {
+      const seat = await seatFromToken(req);
+      const key = `unlock|${seat.id}`;
+      const f = failed.get(key);
+      if (f && f.until > Date.now()) throw new HttpError(429, "Prea multe încercări greșite. Încearcă din nou peste un minut.");
+      if (seat.seat_pin !== str(b.pin)) {
+        const n = (f?.n ?? 0) + 1;
+        failed.set(key, { n, until: n >= 5 ? Date.now() + 60_000 : 0 });
+        throw new HttpError(403, "PIN greșit.");
+      }
+      failed.delete(key);
+      return { ok: true };
+    }
+
     case "heartbeat": {
       const seat = await seatFromToken(req);
       await db().from("judge_seats").update({ last_seen_at: new Date().toISOString() }).eq("id", seat.id);

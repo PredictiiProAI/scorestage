@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, LogOut, ShieldCheck, Wifi, WifiOff } from "lucide-react";
+import { Lock, LogIn, LogOut, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { JuryIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,6 +12,7 @@ import { AssistantButton } from "../assistant/AssistantButton";
 import { GuideButton } from "../guide/GuideButton";
 import { SignaturePad } from "../SignaturePad";
 import { Button, Card, Field, Input, LiveDot, Notice, Select, Spinner, ThemeToggle, confirmDialog } from "../ui";
+import { IDLE_LOCK_MS, LockScreen, judgeLock, pinHash } from "./LockScreen";
 import { ScoringScreen } from "./ScoringScreen";
 
 export interface MyScore {
@@ -40,9 +41,38 @@ export function JudgeApp() {
   const [session, setSession] = useState<JudgeSession | null | undefined>(undefined);
   const [state, setState] = useState<JudgeState | null>(null);
   const [error, setError] = useState("");
+  const [locked, setLockedState] = useState(false);
   const online = useOnline();
 
-  useEffect(() => later(() => setSession(judgeSession.get())), []);
+  const setLocked = useCallback((v: boolean) => {
+    judgeLock.set(v);
+    setLockedState(v);
+  }, []);
+
+  useEffect(
+    () =>
+      later(() => {
+        setSession(judgeSession.get());
+        setLockedState(judgeLock.get());
+      }),
+    [],
+  );
+
+  const scoring = !!state && !!state.seat.judge_name && state.seat.status === "approved";
+  useEffect(() => {
+    if (!scoring || locked) return;
+    let t = setTimeout(() => setLocked(true), IDLE_LOCK_MS);
+    const reset = () => {
+      clearTimeout(t);
+      t = setTimeout(() => setLocked(true), IDLE_LOCK_MS);
+    };
+    const events = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    return () => {
+      clearTimeout(t);
+      events.forEach((e) => window.removeEventListener(e, reset));
+    };
+  }, [scoring, locked, setLocked]);
 
   const load = useCallback(async () => {
     if (!judgeSession.get()) return;
@@ -54,12 +84,13 @@ export function JudgeApp() {
       const err = e as ApiError;
       if (err.status === 401) {
         judgeSession.clear();
+        setLocked(false);
         setSession(null);
         setState(null);
         setError(err.message);
       } else if (err.status !== 0) setError(err.message);
     }
-  }, []);
+  }, [setLocked]);
 
   useEffect(() => (session ? later(load) : undefined), [session, load]);
 
@@ -77,6 +108,7 @@ export function JudgeApp() {
   const logout = async () => {
     if (!(await confirmDialog("Pentru a reveni pe alt dispozitiv, masa tehnică trebuie să reseteze locul.", { title: "Ieși de pe acest loc?", confirmLabel: "Ieși", danger: true }))) return;
     judgeSession.clear();
+    setLocked(false);
     setSession(null);
     setState(null);
   };
@@ -98,7 +130,7 @@ export function JudgeApp() {
   if (!state) return <Spinner label={error || "Se încarcă datele juriului…"} />;
 
   const header = (
-    <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/[0.07] bg-ink/70 px-3 py-2 backdrop-blur-xl sm:px-5">
+    <header className="sticky top-0 z-40 flex items-center gap-1.5 border-b border-white/[0.07] bg-ink/70 px-3 py-2 sm:gap-3 backdrop-blur-xl sm:px-5">
       <span className="size-2.5 shrink-0 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{state.competition.name}</div>
@@ -114,6 +146,10 @@ export function JudgeApp() {
       <AssistantButton mode="judge" />
       <GuideButton parts={["juriu", "departajare"]} title="Ghidul juriului" />
       <ThemeToggle />
+      <Button variant="secondary" size="sm" onClick={() => setLocked(true)} aria-label="Blochează" title="Blochează ecranul în pauză">
+        <Lock className="size-4" />
+        <span className="hidden sm:inline">Blochează</span>
+      </Button>
       <Button variant="ghost" size="sm" onClick={logout} aria-label="Ieșire">
         <LogOut className="size-4" />
       </Button>
@@ -121,12 +157,21 @@ export function JudgeApp() {
   );
 
   const style = { ["--accent" as string]: state.competition.accent_color };
+  const lockScreen = locked && (
+    <LockScreen
+      competition={state.competition.name}
+      seatNumber={state.seat.seat_number}
+      judgeName={state.seat.judge_name}
+      onUnlock={() => setLocked(false)}
+    />
+  );
 
   if (!state.seat.judge_name || state.seat.status === "available") {
     return (
       <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
         {header}
         <CheckIn onDone={load} />
+        {lockScreen}
       </div>
     );
   }
@@ -144,6 +189,7 @@ export function JudgeApp() {
           <p className="text-sm text-slate-400">Check-in trimis ca „{state.seat.judge_name}”. Ecranul se actualizează automat.</p>
           <Button variant="secondary" onClick={load}>Verifică din nou</Button>
         </main>
+        {lockScreen}
       </div>
     );
   }
@@ -152,6 +198,7 @@ export function JudgeApp() {
     <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
       {header}
       <ScoringScreen state={state} reload={load} online={online} />
+      {lockScreen}
     </div>
   );
 }
@@ -200,7 +247,8 @@ function JoinScreen({
         seatNumber: Number(seat),
         pin: pin.trim(),
       });
-      onJoined({ token: r.token, competitionId: r.competitionId, joinCode: code.trim(), seatNumber: Number(seat) });
+      const hash = await pinHash(r.token, pin.trim()).catch(() => undefined);
+      onJoined({ token: r.token, competitionId: r.competitionId, joinCode: code.trim(), seatNumber: Number(seat), pinHash: hash });
     } catch (err) {
       setError((err as Error).message);
     } finally {

@@ -45,6 +45,7 @@ export interface JudgeSession {
   competitionId: string;
   joinCode: string;
   seatNumber: number;
+  pinHash?: string;
 }
 
 export const judgeSession = {
