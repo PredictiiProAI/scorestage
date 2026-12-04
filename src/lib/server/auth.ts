@@ -24,9 +24,29 @@ export async function staffFromCode(code: string | null | undefined): Promise<St
   return null;
 }
 
+const STAFF_MAX_FAILS = 5;
+const STAFF_BLOCK_MS = 15 * 60_000;
+const staffFails = new Map<string, { n: number; until: number }>();
+
+const clientIp = (req: Request) =>
+  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "local";
+
 export async function requireStaff(req: Request): Promise<Staff> {
+  const ip = clientIp(req);
+  const now = Date.now();
+  const f = staffFails.get(ip);
+  if (f && f.until > now) {
+    const min = Math.ceil((f.until - now) / 60_000);
+    throw new HttpError(429, `Prea multe coduri greșite. Accesul staff de pe acest dispozitiv e blocat încă ${min} min.`);
+  }
   const staff = await staffFromCode(req.headers.get("x-ss-code"));
-  if (!staff) throw new HttpError(401, "Cod de acces invalid.");
+  if (!staff) {
+    if (staffFails.size > 10_000) staffFails.clear();
+    const n = (f && !f.until ? f.n : 0) + 1;
+    staffFails.set(ip, { n, until: n >= STAFF_MAX_FAILS ? now + STAFF_BLOCK_MS : 0 });
+    throw new HttpError(401, "Cod de acces invalid.");
+  }
+  staffFails.delete(ip);
   return staff;
 }
 

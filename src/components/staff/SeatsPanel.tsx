@@ -65,7 +65,7 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
                   <Button size="sm" variant="secondary" onClick={() => copy(s.seat_number, s.seat_pin)} title="Copiază linkul și PIN-ul"><Copy className="size-4" /> Copiază</Button>
                   <a href={`https://wa.me/?text=${encodeURIComponent(messageFor(s.seat_number, s.seat_pin))}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" title="Trimite pe WhatsApp"><MessageCircle className="size-4 text-emerald-400" /> WhatsApp</Button></a>
                   <Button size="sm" variant="ghost" onClick={() => openQr(s.seat_number, s.seat_pin)} title="Cod QR"><QrCode className="size-4" /></Button>
-                  <Button size="sm" variant="ghost" title="Resetează locul (dezleagă dispozitivul)" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat, iar juratul va trebui să intre din nou.", { title: `Resetezi locul ${s.seat_number}?`, confirmLabel: "Resetează", danger: true })) && run("resetSeat", { seatId: s.id }, `rs-${s.id}`)}>
+                  <Button size="sm" variant="ghost" title="Resetează locul (dezleagă dispozitivul)" onClick={async () => (await confirmDialog("Dispozitivul legat va fi deconectat. Numele și semnătura rămân salvate; juratul intră din nou cu linkul și PIN-ul (ex. de pe alt dispozitiv), confirmă datele, iar tu îl aprobi.", { title: `Resetezi locul ${s.seat_number}?`, confirmLabel: "Resetează", danger: true })) && run("resetSeat", { seatId: s.id }, `rs-${s.id}`)}>
                     <RotateCcw className="size-4" />
                   </Button>
                   {(s.judge_name || s.device_token) && (

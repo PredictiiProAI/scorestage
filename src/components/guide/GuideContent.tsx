@@ -57,7 +57,7 @@ export function JudgeGuide() {
           <li>Fă <b>check-in</b>: nume complet, titlu/rol (opțional) și semnătura cu degetul.</li>
           <li>Aștepți până când masa tehnică te <b>aprobă</b>; ecranul se schimbă singur.</li>
         </ol>
-        <p className="mt-1 text-slate-400">Locul rămâne legat de acest dispozitiv. Pentru alt dispozitiv, masa tehnică trebuie să reseteze locul.</p>
+        <p className="mt-1 text-slate-400">Locul rămâne legat de acest dispozitiv. Pentru alt dispozitiv, masa tehnică resetează locul; numele și semnătura rămân salvate. Când pleci în pauză, apasă 🔒 <b>Blochează</b>; după 10 minute fără atingere ecranul se blochează singur. Deblochezi cu PIN-ul locului.</p>
       </Topic>
       <Topic title="2. Notarea">
         <ol>
@@ -132,7 +132,7 @@ export function DeskGuide() {
         <ul>
           <li>Treci competiția pe <b>Live</b>; în „Ciornă” pagina publică nu e vizibilă.</li>
           <li>În tabul <b>Juriu</b>: dai juraților codul juriului + PIN-ul locului sau le arăți codul QR, apoi îi <b>aprobi</b> după check-in.</li>
-          <li>Pe rândul fiecărui loc: ↻ <b>Resetează</b> (dezleagă dispozitivul, juratul reintră), 🔑 <b>PIN nou</b>, 🗑 <b>Șterge juratul</b> (scos din eroare: îi șterge și notele, locul primește PIN nou).</li>
+          <li>Pe rândul fiecărui loc: ↻ <b>Resetează</b> (dezleagă dispozitivul; numele și semnătura rămân, juratul reintră și îl aprobi din nou), 🔑 <b>PIN nou</b>, 🗑 <b>Șterge juratul</b> (scos din eroare: îi șterge și notele, locul primește PIN nou).</li>
         </ul>
       </Topic>
       <Topic title="În timpul concursului (tabul Scenă)">

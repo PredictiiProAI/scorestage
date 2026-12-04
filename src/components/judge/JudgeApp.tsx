@@ -170,7 +170,7 @@ export function JudgeApp() {
     return (
       <div className="no-overscroll flex min-h-dvh flex-col" style={style}>
         {header}
-        <CheckIn onDone={load} />
+        <CheckIn seat={state.seat} onDone={load} />
         {lockScreen}
       </div>
     );
@@ -319,10 +319,11 @@ function JoinScreen({
   );
 }
 
-function CheckIn({ onDone }: { onDone: () => void }) {
-  const [name, setName] = useState("");
-  const [title, setTitle] = useState("");
+function CheckIn({ seat, onDone }: { seat: JudgeSeat; onDone: () => void }) {
+  const [name, setName] = useState(seat.judge_name ?? "");
+  const [title, setTitle] = useState(seat.judge_title ?? "");
   const [sig, setSig] = useState("");
+  const [redraw, setRedraw] = useState(!seat.signature_svg);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
@@ -342,7 +343,8 @@ function CheckIn({ onDone }: { onDone: () => void }) {
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-4 p-4">
       <Card title="Check-in jurat">
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <Field label="Nume complet">
+          {seat.judge_name && <Notice kind="info">Datele tale au rămas salvate. Verifică-le și apasă „Trimite check-in”.</Notice>}
+          <Field label="Nume complet" hint="Scrie-l corect: așa apare pe diplome și pe fișele tehnice.">
             <Input value={name} onChange={(e) => setName(e.target.value)} required minLength={3} autoComplete="name" />
           </Field>
           <Field label="Titlu / rol" hint="Ex.: Arbitru internațional, Președinte juriu">
@@ -350,7 +352,15 @@ function CheckIn({ onDone }: { onDone: () => void }) {
           </Field>
           <div className="flex flex-col gap-1.5 text-sm">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Semnătură</span>
-            <SignaturePad onChange={setSig} />
+            {redraw || !seat.signature_svg ? (
+              <SignaturePad onChange={setSig} />
+            ) : (
+              <div className="flex items-center gap-3 rounded-xl p-2 ring-1 ring-slate-300" style={{ background: "#fff" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(seat.signature_svg)}`} alt="Semnătura salvată" className="h-20 min-w-0 flex-1 object-contain" />
+                <Button type="button" size="sm" variant="secondary" onClick={() => setRedraw(true)}>Semnează din nou</Button>
+              </div>
+            )}
           </div>
           {error && <Notice kind="error">{error}</Notice>}
           <Button type="submit" size="lg" loading={busy} disabled={name.trim().length < 3}>Trimite check-in</Button>

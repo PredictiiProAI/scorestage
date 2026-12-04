@@ -346,7 +346,7 @@ async function act(staff: Staff, b: Body) {
           : action === "rejectSeat"
             ? { status: "available", device_token: null }
             : action === "resetSeat"
-              ? { status: "available", device_token: null, judge_name: null, judge_title: null, signature_svg: null, last_seen_at: null }
+              ? { status: "available", device_token: null, last_seen_at: null }
               : { seat_pin: randomPin(), status: "available", device_token: null };
       must(await db().from("judge_seats").update(patch).eq("id", seatId).eq("competition_id", id), "actualizare loc");
       return { ok: true };

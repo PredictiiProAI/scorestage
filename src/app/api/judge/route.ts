@@ -104,7 +104,7 @@ async function act(req: Request, b: Body) {
           .update({
             judge_name: name.slice(0, 120),
             judge_title: str(b.judgeTitle).slice(0, 120) || null,
-            signature_svg: sig || null,
+            signature_svg: sig || seat.signature_svg || null,
             status: seat.status === "approved" ? "approved" : "pending",
             last_seen_at: new Date().toISOString(),
           })
