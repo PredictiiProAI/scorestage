@@ -1,12 +1,12 @@
 "use client";
 
-import { FileSpreadsheet, Printer } from "lucide-react";
+import { FileSpreadsheet, Printer, UserRound, Users } from "lucide-react";
 import { useState } from "react";
 import { downloadPaperSheets } from "@/lib/client/pdf";
 import { ENTRY_STATUS_LABEL } from "@/lib/labels";
 import { categoryKey, categoryLabel, computeAll, computeAward, cascadeOrder } from "@/lib/scoring";
 import type { CompetitionBundle } from "@/lib/types";
-import { Button, toast } from "../ui";
+import { Button, Modal, toast } from "../ui";
 
 const stamp = () => new Date().toLocaleString("sv-SE", { timeZone: "Europe/Bucharest" }).slice(0, 16).replace(" ", "_").replace(":", "-");
 
@@ -73,8 +73,9 @@ async function exportBackup(b: CompetitionBundle) {
 }
 
 export function BackupButtons({ bundle }: { bundle: CompetitionBundle }) {
-  const [busy, setBusy] = useState<"x" | "p" | null>(null);
-  const go = async (k: "x" | "p", f: () => Promise<void>) => {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [paper, setPaper] = useState(false);
+  const go = async (k: string, f: () => Promise<void>) => {
     setBusy(k);
     try {
       await f();
@@ -90,9 +91,24 @@ export function BackupButtons({ bundle }: { bundle: CompetitionBundle }) {
       <Button variant="secondary" size="sm" loading={busy === "x"} onClick={() => go("x", () => exportBackup(bundle))} title="Descarcă toate notele, mediile și locurile în Excel (copie de siguranță)">
         <FileSpreadsheet className="size-4" /> Backup Excel
       </Button>
-      <Button variant="secondary" size="sm" loading={busy === "p"} onClick={() => go("p", () => downloadPaperSheets(bundle.competition, bundle.criteria, seats, bundle.entries))} title="Fișe goale de jurizare pe hârtie, câte una pentru fiecare jurat, în ordinea de intrare">
+      <Button variant="secondary" size="sm" onClick={() => setPaper(true)} title="Fișe goale de jurizare pe hârtie, pentru toți jurații sau pentru fiecare jurat separat">
         <Printer className="size-4" /> Fișe pe hârtie
       </Button>
+      <Modal open={paper} onClose={() => setPaper(false)} title="Fișe de jurizare pe hârtie">
+        <p className="mb-3 text-sm text-slate-400">
+          Fișe goale cu toate dansurile, în ordinea de intrare. Juratul le completează cu pixul dacă tableta sau internetul nu merg, iar tu introduci notele cu „Notă de rezervă”.
+        </p>
+        <div className="flex flex-col gap-2">
+          <Button variant="secondary" disabled={!!busy} loading={busy === "p-all"} onClick={() => go("p-all", () => downloadPaperSheets(bundle.competition, bundle.criteria, seats, bundle.entries))}>
+            <Users className="size-4" /> Toți jurații ({seats.length}) · un singur PDF
+          </Button>
+          {seats.map((s) => (
+            <Button key={s.id} variant="secondary" disabled={!!busy} loading={busy === `p-${s.id}`} onClick={() => go(`p-${s.id}`, () => downloadPaperSheets(bundle.competition, bundle.criteria, [s], bundle.entries))}>
+              <UserRound className="size-4" /> Jurat {s.seat_number}{s.judge_name ? ` · ${s.judge_name}` : ""}
+            </Button>
+          ))}
+        </div>
+      </Modal>
     </>
   );
 }

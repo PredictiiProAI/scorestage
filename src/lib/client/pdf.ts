@@ -772,5 +772,5 @@ export async function downloadPaperSheets(c: PdfInput["competition"], criteria: 
       doc.text(`Semnătura juratului ${s.seat_number}`, W - 45, 201, { align: "center" });
     }
   });
-  doc.save(`fise-hartie-${fileName(c.name)}.pdf`);
+  doc.save(`fise-hartie-${fileName(c.name)}${seats.length === 1 ? `-jurat-${seats[0].seat_number}` : ""}.pdf`);
 }
