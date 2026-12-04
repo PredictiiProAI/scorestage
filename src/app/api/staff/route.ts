@@ -1,8 +1,10 @@
+import { after } from "next/server";
 import { db, fetchAll, handle, HttpError, must } from "@/lib/server/db";
 import { ANNOUNCE_KIND, TONES, type Tone } from "@/lib/announce";
 import { assertCompetition, requireStaff, requireSuper, type Staff } from "@/lib/server/auth";
 import { loadBundle, loadCompetition, randomCode, randomPin, recompute } from "@/lib/server/data";
 import { attachRulebook } from "@/lib/server/rulebookStore";
+import { forgetDeleted, listDeleted, listSnapshots, markDeleted, maybeAutoSnapshot, restoreSnapshot, takeSnapshot } from "@/lib/server/snapshots";
 import { createSampleCompetition, ensureSeats, loadSampleInto } from "@/lib/server/sample";
 import { judgeTotal, round } from "@/lib/scoring";
 import type { Criterion, Entry, EntryStatus, Visibility } from "@/lib/types";
@@ -133,6 +135,13 @@ async function replaceList(
   if (withoutId.length) must(await db().from(table).insert(withoutId), "salvare");
 }
 
+async function notLive(id: string, label: string) {
+  const { data } = await db().from("competitions").select("status").eq("id", id).maybeSingle();
+  if ((data as { status?: string } | null)?.status === "live") {
+    throw new HttpError(409, `Gala este Live, așa că „${label}” este blocat. Treci gala pe Ciornă sau Încheiată dacă chiar vrei să faci asta.`);
+  }
+}
+
 async function act(staff: Staff, b: Body) {
   const action = b.action;
   const cid = () => assertCompetition(staff, b.competitionId);
@@ -150,8 +159,33 @@ async function act(staff: Staff, b: Body) {
       return { competitions: must(await q, "listare") };
     }
 
-    case "get":
-      return loadBundle(cid());
+    case "get": {
+      const id = cid();
+      const bundle = await loadBundle(id);
+      if (bundle.competition.status === "live") after(() => maybeAutoSnapshot(id).catch(() => {}));
+      return bundle;
+    }
+
+    case "listSnapshots":
+      return { snapshots: await listSnapshots(cid()) };
+
+    case "takeSnapshot":
+      return { snapshot: await takeSnapshot(cid(), "manual") };
+
+    case "restoreSnapshot": {
+      const id = cid();
+      await restoreSnapshot(id, str(b.file));
+      await recompute(id);
+      return { ok: true };
+    }
+
+    case "listDeleted":
+      requireSuper(staff);
+      return { deleted: await listDeleted() };
+
+    case "forgetDeleted":
+      requireSuper(staff);
+      return forgetDeleted(str(b.competitionId));
 
     case "saveCompetition": {
       const input = (b.competition ?? {}) as Record<string, unknown>;
@@ -171,6 +205,10 @@ async function act(staff: Staff, b: Body) {
 
     case "deleteCompetition": {
       requireSuper(staff);
+      await notLive(cid(), "Șterge competiția");
+      const snap = await takeSnapshot(cid(), "deleteCompetition");
+      const comp = await loadCompetition(cid());
+      await markDeleted(cid(), comp.name, snap.file);
       must(await db().from("competitions").update({ active_entry_id: null }).eq("id", cid()), "ștergere");
       must(await db().from("competitions").delete().eq("id", cid()), "ștergere competiție");
       return { ok: true };
@@ -183,6 +221,8 @@ async function act(staff: Staff, b: Body) {
 
     case "loadSample": {
       const id = cid();
+      await notLive(id, "Încarcă date demo");
+      await takeSnapshot(id, "loadSample");
       await db().from("competitions").update({ active_entry_id: null }).eq("id", id);
       await loadSampleInto(id);
       return { ok: true };
@@ -190,6 +230,8 @@ async function act(staff: Staff, b: Body) {
 
     case "clearData": {
       const id = cid();
+      await notLive(id, "Golește participanții și notele");
+      await takeSnapshot(id, "clearData");
       must(await db().from("competitions").update({ active_entry_id: null }).eq("id", id), "resetare");
       for (const t of ["tie_breaks", "desk_alerts", "scores", "entries", "category_visibility"]) {
         must(await db().from(t).delete().eq("competition_id", id), `ștergere ${t}`);
@@ -204,6 +246,8 @@ async function act(staff: Staff, b: Body) {
 
     case "resetScores": {
       const id = cid();
+      await notLive(id, "Resetează notările");
+      await takeSnapshot(id, "resetScores");
       must(await db().from("competitions").update({ active_entry_id: null }).eq("id", id), "resetare");
       for (const t of ["tie_breaks", "desk_alerts", "scores", "category_visibility"]) {
         must(await db().from(t).delete().eq("competition_id", id), `ștergere ${t}`);
@@ -292,6 +336,7 @@ async function act(staff: Staff, b: Body) {
       if (list.length > 5000) throw new HttpError(400, "Maxim 5000 de rânduri pe import.");
       const rows = list.map((e, i) => sanitizeEntry(e, id, i));
       if (b.replace) {
+        await takeSnapshot(id, "replaceEntries");
         must(await db().from("competitions").update({ active_entry_id: null }).eq("id", id), "resetare");
         must(await db().from("entries").delete().eq("competition_id", id), "ștergere participanți");
       }
@@ -314,6 +359,7 @@ async function act(staff: Staff, b: Body) {
     case "deleteEntries": {
       const id = cid();
       const ids = strArr(b.ids);
+      if (ids.length) await takeSnapshot(id, "deleteEntries");
       if (ids.length) must(await db().from("entries").delete().eq("competition_id", id).in("id", ids), "ștergere");
       await recompute(id);
       return { ok: true };
@@ -354,6 +400,8 @@ async function act(staff: Staff, b: Body) {
 
     case "removeJudge": {
       const id = cid();
+      await notLive(id, "Șterge juratul");
+      await takeSnapshot(id, "removeJudge");
       const seatId = str(b.seatId);
       must(await db().from("judge_seats").delete().eq("id", seatId).eq("competition_id", id), "ștergere jurat");
       const comp = await loadCompetition(id);

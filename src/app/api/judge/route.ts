@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { db, handle, HttpError, must } from "@/lib/server/db";
+import { maybeAutoSnapshot } from "@/lib/server/snapshots";
 import { seatFromToken } from "@/lib/server/auth";
 import { randomToken, recompute } from "@/lib/server/data";
 import { judgeTotal, round } from "@/lib/scoring";
@@ -192,6 +194,7 @@ async function act(req: Request, b: Body) {
     case "submit": {
       const seat = await seatFromToken(req, { approved: true });
       const cid = seat.competition_id;
+      after(() => maybeAutoSnapshot(cid).catch(() => {}));
       const entry = must(
         await db().from("entries").select("*").eq("id", str(b.entryId)).eq("competition_id", cid).maybeSingle(),
         "citire intrare",

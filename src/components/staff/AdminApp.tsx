@@ -21,6 +21,7 @@ import { EntriesPanel } from "./EntriesPanel";
 import { AwardsEditor, CriteriaEditor, ThresholdsEditor } from "./RulesEditors";
 import { SeatsPanel } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
+import { DeletedCompetitions, RecoveryPanel } from "./RecoveryPanel";
 
 type Tab = "settings" | "criteria" | "thresholds" | "awards" | "judges" | "entries";
 
@@ -85,6 +86,7 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
                 ))}
               </ul>
             )}
+            <DeletedCompetitions key={reloadKey} onRestored={(id) => { setReloadKey((k) => k + 1); setCid(id); }} />
           </aside>
         )}
         <section className="min-w-0 flex-1">
@@ -149,19 +151,21 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
             <CompetitionForm key={[c.id, bundle.criteria.length, c.name, c.event_date, c.location, c.num_judges, c.scoring_formula, c.placement_mode, c.anomaly_spread_threshold].join("|")} initial={c} criteria={bundle.criteria} onSaved={() => { reload(); onChanged(); }} />
           </Card>
           <Card title={<span className="text-rose-300">Zonă periculoasă</span>} className="border-rose-500/20">
+            {c.status === "live" && <div className="mb-3"><Notice kind="warning">Gala este Live, așa că butoanele de ștergere sunt blocate. Ca să le folosești, treci gala pe Ciornă sau Încheiată.</Notice></div>}
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" loading={busy === "loadSample"} onClick={async () => (await confirmDialog("Criteriile, pragurile, premiile și participanții vor fi înlocuite cu un set demonstrativ (36 participanți).", { title: "Încarci date demo?", confirmLabel: "Încarcă demo" })) && run("loadSample")}>
+              <Button variant="secondary" disabled={c.status === "live"} loading={busy === "loadSample"} onClick={async () => (await confirmDialog("Criteriile, pragurile, premiile și participanții vor fi înlocuite cu un set demonstrativ (36 participanți).", { title: "Încarci date demo?", confirmLabel: "Încarcă demo" })) && run("loadSample")}>
                 <FlaskConical className="size-4" /> Încarcă date demo în această competiție
               </Button>
-              <Button variant="danger" loading={busy === "resetScores"} onClick={async () => (await confirmDialog("Toate notele, departajările și alertele se șterg, participanții revin „În așteptare”, iar rezultatele și premiile se depublică. Participanții, jurații și regulile rămân.", { title: "Resetezi notările?", confirmLabel: "Resetează notările", danger: true })) && run("resetScores")}>
+              <Button variant="danger" disabled={c.status === "live"} loading={busy === "resetScores"} onClick={async () => (await confirmDialog("Toate notele, departajările și alertele se șterg, participanții revin „În așteptare”, iar rezultatele și premiile se depublică. Participanții, jurații și regulile rămân.", { title: "Resetezi notările?", confirmLabel: "Resetează notările", danger: true })) && run("resetScores")}>
                 <RotateCcw className="size-4" /> Resetează notările
               </Button>
-              <Button variant="danger" onClick={async () => (await confirmDialog("Toți participanții, notele și departajările vor fi șterse. Regulile rămân.", { title: "Golești competiția?", confirmLabel: "Golește", danger: true })) && run("clearData")}>
+              <Button variant="danger" disabled={c.status === "live"} onClick={async () => (await confirmDialog("Toți participanții, notele și departajările vor fi șterse. Regulile rămân.", { title: "Golești competiția?", confirmLabel: "Golește", danger: true })) && run("clearData")}>
                 <Trash2 className="size-4" /> Golește participanții și notele
               </Button>
               {isSuper && (
                 <Button
                   variant="danger"
+                  disabled={c.status === "live"}
                   onClick={async () => {
                     if (!(await confirmDialog("Competiția și toate datele ei (participanți, note, jurați, reguli) vor fi șterse definitiv.", { title: "Ștergi competiția?", confirmLabel: "Șterge definitiv", danger: true, typeToConfirm: c.name }))) return;
                     const r = await run("deleteCompetition");
@@ -173,6 +177,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
               )}
             </div>
           </Card>
+          <RecoveryPanel cid={c.id} onRestored={() => { reload(); onChanged(); }} />
         </div>
       )}
       {tab === "criteria" && <CriteriaEditor key={bundle.criteria.map((x) => x.id).join()} bundle={bundle} run={run} busy={busy} />}
