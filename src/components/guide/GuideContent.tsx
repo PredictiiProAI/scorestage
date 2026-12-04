@@ -140,7 +140,7 @@ export function DeskGuide() {
           <li><b>Pune pe scenă</b> participantul; apare pe toate tabletele și pe ecranul public. <b>Anterior</b> / <b>Următorul</b> pentru navigare rapidă.</li>
           <li>Vezi live notele fiecărui jurat, <b>Scorul final</b> și <b>Dispersia</b>. Dacă diferența dintre jurați trece de prag, apare <b>Anomalie de notare</b>.</li>
           <li><b>Închide notarea</b> blochează intrarea; <b>Redeschide</b> o deblochează.</li>
-          <li>La o notă: <b>Deblochează pentru corectură</b> sau <b>Șterge</b>. Dacă o tabletă cade: <b>Notă de rezervă</b> (masa introduce nota din partea juratului).</li>
+          <li>La o notă: <b>Deblochează pentru corectură</b> sau <b>Șterge</b>. Dacă o tabletă cade: <b>Notă de rezervă</b> (masa introduce nota din partea juratului) sau <b>Fișe pe hârtie → Excel</b>: juratul completează fișa pe calculator, iar tu o încarci la „Importă notele din Excel”.</li>
           <li>Status participant: Pe scenă, Încheiat, Amânat, Absent (DNS), Reevoluare (alegi <b>Păstrează notele</b> sau <b>Șterge notele</b>).</li>
           <li><b>Alerte de la juriu</b>: intrare greșită semnalată de jurați; le marchezi „Rezolvat”.</li>
         </ul>
