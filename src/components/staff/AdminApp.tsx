@@ -32,11 +32,18 @@ export function AdminApp() {
 function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
   const [reloadKey, setReloadKey] = useState(0);
   const list = useCompetitionList(reloadKey);
-  const [cid, setCid] = useState<string | null>(staff.competitionId);
+  const [cid, setCidState] = useState<string | null>(
+    () => staff.competitionId ?? (typeof window === "undefined" ? null : localStorage.getItem("ss_desk_cid")),
+  );
+  const setCid = (id: string | null) => {
+    if (id) localStorage.setItem("ss_desk_cid", id);
+    setCidState(id);
+  };
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isSuper = staff.role === "super";
+  const active = list && cid && !list.some((c) => c.id === cid) ? null : cid;
 
   const sample = async () => {
     setBusy(true);
@@ -57,7 +64,7 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
       <TopBar crumb="Administrare">
         <Badge className={isSuper ? "bg-violet-500/15 text-violet-200 ring-violet-400/30" : "bg-cyan-500/15 text-cyan-200 ring-cyan-400/30"}>{isSuper ? "Super admin" : "Organizator"}</Badge>
         <Link href="/desk" aria-label="Masa tehnică" title="Masa tehnică"><Button size="sm" variant="secondary"><MonitorPlay className="size-4" /> <span className="hidden sm:inline">Masa tehnică</span></Button></Link>
-        <AssistantButton mode="staff" competitionId={cid} />
+        <AssistantButton mode="staff" competitionId={active} />
         <GuideButton parts={["admin", "masa", "juriu", "departajare"]} />
         <LogoutButton onClick={logout} />
       </TopBar>
@@ -96,10 +103,10 @@ function Admin({ staff, logout }: { staff: StaffInfo; logout: () => void }) {
                 onSaved={(id) => { setCreating(false); setReloadKey((k) => k + 1); setCid(id); }}
               />
             </Card>
-          ) : cid ? (
+          ) : active ? (
             <CompetitionAdmin
-              key={cid}
-              cid={cid}
+              key={active}
+              cid={active}
               isSuper={isSuper}
               onChanged={() => setReloadKey((k) => k + 1)}
               onDeleted={() => { setCid(null); setReloadKey((k) => k + 1); }}
