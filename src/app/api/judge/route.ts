@@ -81,10 +81,7 @@ async function act(req: Request, b: Body) {
         throw new HttpError(401, "Loc sau PIN greșit.");
       }
       failed.delete(key);
-      const current = str(b.deviceToken);
-      if (seat.device_token && seat.device_token !== current) {
-        throw new HttpError(409, "Acest loc este deja legat de alt dispozitiv. Cere resetarea locului la masa tehnică.");
-      }
+      // Același loc poate fi deschis pe mai multe dispozitive (ex. telefon + laptop): primesc același token.
       const token = seat.device_token ?? randomToken();
       if (!seat.device_token) {
         must(await db().from("judge_seats").update({ device_token: token, last_seen_at: new Date().toISOString() }).eq("id", seat.id), "legare dispozitiv");

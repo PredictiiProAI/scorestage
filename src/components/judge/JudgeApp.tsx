@@ -106,7 +106,7 @@ export function JudgeApp() {
   }, [session]);
 
   const logout = async () => {
-    if (!(await confirmDialog("Pentru a reveni pe alt dispozitiv, masa tehnică trebuie să reseteze locul.", { title: "Ieși de pe acest loc?", confirmLabel: "Ieși", danger: true }))) return;
+    if (!(await confirmDialog("Revii oricând, de pe orice dispozitiv, cu linkul și PIN-ul locului.", { title: "Ieși de pe acest loc?", confirmLabel: "Ieși", danger: true }))) return;
     judgeSession.clear();
     setLocked(false);
     setSession(null);

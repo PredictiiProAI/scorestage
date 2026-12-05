@@ -57,7 +57,7 @@ export function JudgeGuide() {
           <li>Fă <b>check-in</b>: nume complet, titlu/rol (opțional) și semnătura cu degetul.</li>
           <li>Aștepți până când masa tehnică te <b>aprobă</b>; ecranul se schimbă singur.</li>
         </ol>
-        <p className="mt-1 text-slate-400">Locul rămâne legat de acest dispozitiv. Pentru alt dispozitiv, masa tehnică resetează locul; numele și semnătura rămân salvate. Când pleci în pauză, apasă 🔒 <b>Blochează</b>; după 10 minute fără atingere ecranul se blochează singur. Deblochezi cu PIN-ul locului.</p>
+        <p className="mt-1 text-slate-400">Poți intra pe locul tău de pe mai multe dispozitive deodată (ex. telefon și laptop), cu același link și PIN; notele trimise de pe oricare apar pe toate. Când pleci în pauză, apasă 🔒 <b>Blochează</b>; după 10 minute fără atingere ecranul se blochează singur. Deblochezi cu PIN-ul locului.</p>
       </Topic>
       <Topic title="2. Notarea">
         <ol>
