@@ -51,7 +51,7 @@ type FavApi = ReturnType<typeof useFavs>;
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function PublicEvent({ slug }: { slug: string }) {
-  const { data, error, notFound, connected, visOf } = usePublicEvent(slug);
+  const { data, error, notFound, connected, isPub } = usePublicEvent(slug);
   const [tab, setTab] = useState<Tab>("live");
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filter>({});
@@ -69,7 +69,7 @@ export function PublicEvent({ slug }: { slug: string }) {
   }
   const c = data.competition;
   const active = data.entries.find((e) => e.id === c.active_entry_id) ?? null;
-  const publishedCats = [...new Set(data.entries.map(categoryKey))].filter((k) => visOf(k) === "published");
+  const publishedCats = [...new Set(data.entries.filter(isPub).map(categoryKey))];
   const done = data.entries.filter((e) => DONE.has(e.status)).length;
   const pick = (e: Entry) => matches(e, q) && (!f.fav || fav.isFav(e)) && (["age_group", "level", "format"] as const).every((k) => !f[k] || e[k] === f[k]) && (!f.club || e.club_name === f.club);
   return (
@@ -153,7 +153,7 @@ export function PublicEvent({ slug }: { slug: string }) {
         />
         </div>
         <div key={tab} className="contents">
-        {tab === "live" && <RunOrder data={data} pick={pick} visOf={visOf} fav={fav} />}
+        {tab === "live" && <RunOrder data={data} pick={pick} isPub={isPub} fav={fav} />}
         {tab === "results" && <Results data={data} cats={publishedCats} pick={pick} />}
         {tab === "awards" && <Awards data={data} />}
         </div>
@@ -275,7 +275,7 @@ function waitLabel(data: PublicData, e: Entry) {
   return ahead === 0 ? { text: "Urmează pe scenă!", hot: true } : { text: `Mai ${ahead === 1 ? "este 1 dans" : `sunt ${ahead} dansuri`} până urcă pe scenă`, hot: ahead <= 3 };
 }
 
-function RunOrder({ data, pick, visOf, fav }: { data: PublicData; pick: (e: Entry) => boolean; visOf: (k: string) => string; fav: FavApi }) {
+function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entry) => boolean; isPub: (e: Entry) => boolean; fav: FavApi }) {
   const [limit, setLimit] = useState(150);
   const list = data.entries.filter(pick);
   const activeId = data.competition.active_entry_id;
@@ -322,7 +322,7 @@ function RunOrder({ data, pick, visOf, fav }: { data: PublicData; pick: (e: Entr
           </header>
           <ul className="grid items-start gap-2.5 lg:grid-cols-2">
             {items.map((e) => {
-              const pub = visOf(categoryKey(e)) === "published";
+              const pub = isPub(e);
               const onStage = e.id === activeId;
               const isNext = e.id === nextId;
               const doneE = DONE.has(e.status);

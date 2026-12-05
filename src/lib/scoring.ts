@@ -17,6 +17,11 @@ export const round = (n: number, d = 3) => {
 export const categoryKey = (e: Pick<Entry, "age_group" | "level" | "format">) =>
   `${e.age_group ?? ""}|${e.level ?? ""}|${e.format ?? ""}`;
 
+/** Dans publicat individual (înainte de categoria lui): rând marcaj în category_visibility. */
+export const REVEAL_PREFIX = "#dans:";
+export const revealedEntries = (vis: { age_group: string; visibility: string }[]) =>
+  new Set(vis.filter((v) => v.visibility === "published" && v.age_group.startsWith(REVEAL_PREFIX)).map((v) => v.age_group.slice(REVEAL_PREFIX.length)));
+
 export const categoryLabel = (key: string) => {
   const parts = key.split("|").filter(Boolean);
   return parts.length ? parts.join(" · ") : "General";

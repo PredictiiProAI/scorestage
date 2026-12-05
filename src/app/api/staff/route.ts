@@ -6,7 +6,7 @@ import { loadBundle, loadCompetition, randomCode, randomPin, recompute } from "@
 import { attachRulebook } from "@/lib/server/rulebookStore";
 import { forgetDeleted, listDeleted, listSnapshots, markDeleted, maybeAutoSnapshot, restoreSnapshot, takeSnapshot } from "@/lib/server/snapshots";
 import { createSampleCompetition, ensureSeats, loadSampleInto } from "@/lib/server/sample";
-import { judgeTotal, round } from "@/lib/scoring";
+import { judgeTotal, REVEAL_PREFIX, round } from "@/lib/scoring";
 import type { Criterion, Entry, EntryStatus, Visibility } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -593,6 +593,23 @@ async function act(staff: Staff, b: Body) {
           ),
         "vizibilitate",
       );
+      if (b.clearEntries) {
+        const ids: { id: string }[] = must(
+          await db().from("entries").select("id").eq("competition_id", id).eq("age_group", str(b.age_group)).eq("level", str(b.level)).eq("format", str(b.format)),
+          "citire",
+        );
+        if (ids.length) must(await db().from("category_visibility").delete().eq("competition_id", id).in("age_group", ids.map((e) => `${REVEAL_PREFIX}${e.id}`)), "retragere dansuri");
+      }
+      return { ok: true };
+    }
+
+    case "revealEntry": {
+      const id = cid();
+      const e = await entryOf(id, str(b.entryId));
+      const age_group = `${REVEAL_PREFIX}${e.id}`;
+      if (b.published)
+        must(await db().from("category_visibility").upsert({ competition_id: id, age_group, level: "", format: "", visibility: "published" }, { onConflict: "competition_id,age_group,level,format" }), "publicare dans");
+      else must(await db().from("category_visibility").delete().eq("competition_id", id).eq("age_group", age_group), "retragere dans");
       return { ok: true };
     }
 

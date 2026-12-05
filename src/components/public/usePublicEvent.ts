@@ -5,7 +5,7 @@ import { publicGet, type ApiError } from "@/lib/client/api";
 import { later, useLiveRefresh } from "@/lib/client/live";
 import type { PublicScore, PublicSeat } from "@/lib/client/pdf";
 import type { Announcement } from "@/lib/announce";
-import { categoryKey } from "@/lib/scoring";
+import { categoryKey, revealedEntries } from "@/lib/scoring";
 import type { CategoryVisibility, Competition, Criterion, Entry, PlacementThreshold, SpecialAward, Visibility } from "@/lib/types";
 
 export interface PublicData {
@@ -45,5 +45,9 @@ export function usePublicEvent(slug: string, pollMs = 20000) {
     const m = new Map((data?.visibility ?? []).map((v) => [categoryKey(v), v.visibility]));
     return (k: string): Visibility => m.get(k) ?? "live_only";
   }, [data?.visibility]);
-  return { data, error, notFound, connected, visOf, reload: load };
+  const isPub = useMemo(() => {
+    const revealed = revealedEntries(data?.visibility ?? []);
+    return (e: Pick<Entry, "id" | "age_group" | "level" | "format">) => visOf(categoryKey(e)) === "published" || revealed.has(e.id);
+  }, [data?.visibility, visOf]);
+  return { data, error, notFound, connected, visOf, isPub, reload: load };
 }

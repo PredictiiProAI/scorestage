@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, Clock, Eye, EyeOff, Megaphone, Radio, Rocket, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TrophyIcon } from "../DanceIcons";
-import { awardEligible, categoryKey, computeAll, computeAward, thresholdTier } from "@/lib/scoring";
+import { awardEligible, categoryKey, computeAll, computeAward, revealedEntries, thresholdTier } from "@/lib/scoring";
 import { fmtScore } from "@/lib/labels";
 import type { CompetitionBundle, Entry, Visibility } from "@/lib/types";
 import { Badge, Button, confirmDialog, cx, toast } from "../ui";
@@ -115,8 +115,10 @@ export function PublishBoard({ bundle, computed, run, cats }: { bundle: Competit
   const readyCats = cats.filter((x) => x.state === "ready");
   const setVis = (x: CatInfo, v: Visibility) => {
     const [age_group, level, format] = x.k.split("|");
-    return run("setVisibility", { age_group, level, format, visibility: v }, `vis:${x.k}`);
+    return run("setVisibility", { age_group, level, format, visibility: v, clearEntries: v !== "published" && x.state === "published" }, `vis:${x.k}`);
   };
+  const revealed = useMemo(() => revealedEntries(bundle.visibility), [bundle.visibility]);
+  const reveal = (e: Entry, published: boolean) => run("revealEntry", { entryId: e.id, published }, `rev:${e.id}`);
   const publishOne = async (x: CatInfo) => {
     if (x.state !== "ready" && !(await confirmDialog(<>Categoria <b className="text-white">{x.k.split("|").join(" · ")}</b> nu e încheiată sau are probleme nerezolvate. Publicul va vedea notele de până acum.</>, { title: "Publici oricum?", confirmLabel: "Publică" }))) return;
     await setVis(x, "published");
@@ -200,7 +202,7 @@ export function PublishBoard({ bundle, computed, run, cats }: { bundle: Competit
           <section key={s} className="flex flex-col gap-2">
             <h3 className={cx("flex items-center gap-2 px-1 text-xs font-black uppercase tracking-[0.18em]", META[s].text)}><span className={cx("size-2.5 rounded-full", META[s].dot)} />{META[s].label} · {list.length}</h3>
             <div className={cx("grid gap-3", s === "upcoming" ? "gap-2 sm:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-2")}>
-              {list.map((x) => <CatCard key={x.k} x={x} bundle={bundle} computed={computed} onPublish={() => publishOne(x)} setVis={(v) => setVis(x, v)} compact={s === "upcoming"} placement={c.placement_mode === "thresholds"} />)}
+              {list.map((x) => <CatCard key={x.k} x={x} bundle={bundle} computed={computed} onPublish={() => publishOne(x)} setVis={(v) => setVis(x, v)} compact={s === "upcoming"} placement={c.placement_mode === "thresholds"} revealed={revealed} onReveal={reveal} />)}
             </div>
           </section>
         );
@@ -209,12 +211,13 @@ export function PublishBoard({ bundle, computed, run, cats }: { bundle: Competit
   );
 }
 
-function CatCard({ x, bundle, computed, onPublish, setVis, compact, placement }: { x: CatInfo; bundle: CompetitionBundle; computed: Computed; onPublish: () => void; setVis: (v: Visibility) => void; compact: boolean; placement: boolean }) {
+function CatCard({ x, bundle, computed, onPublish, setVis, compact, placement, revealed, onReveal }: { x: CatInfo; bundle: CompetitionBundle; computed: Computed; onPublish: () => void; setVis: (v: Visibility) => void; compact: boolean; placement: boolean; revealed: Set<string>; onReveal: (e: Entry, published: boolean) => Promise<unknown> }) {
   const [open, setOpen] = useState(false);
   const m = META[x.state];
   const ranked = x.entries.filter((e) => computed.places.has(e.id)).sort((a, b) => computed.places.get(a.id)! - computed.places.get(b.id)!);
   const rows = new Map(computed.rows.map((r) => [r.id, r]));
   const verified = x.vis === "desk_ready";
+  const shownCount = x.state === "published" ? 0 : x.entries.filter((e) => revealed.has(e.id)).length;
   if (compact)
     return (
       <div className={cx("flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-2.5", m.ring)}>
@@ -229,7 +232,7 @@ function CatCard({ x, bundle, computed, onPublish, setVis, compact, placement }:
       <header className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <Chips k={x.k} />
-          <div className={cx("mt-1.5 flex items-center gap-1.5 text-xs font-bold", m.text)}>{m.icon}{m.label}{verified && <Badge className="ml-1 bg-amber-500/15 text-amber-200"><ShieldCheck className="size-3" /> Verificat</Badge>}</div>
+          <div className={cx("mt-1.5 flex items-center gap-1.5 text-xs font-bold", m.text)}>{m.icon}{m.label}{verified && <Badge className="ml-1 bg-amber-500/15 text-amber-200"><ShieldCheck className="size-3" /> Verificat</Badge>}{shownCount > 0 && <Badge className="ml-1 bg-sky-500/15 text-sky-200"><Eye className="size-3" /> Public: {shownCount}/{x.entries.length} dansuri</Badge>}</div>
         </div>
         {x.state === "published" ? (
           <Button size="sm" variant="ghost" onClick={() => setVis("desk_ready")}><EyeOff className="size-4" /> Retrage</Button>
@@ -272,6 +275,11 @@ function CatCard({ x, bundle, computed, onPublish, setVis, compact, placement }:
                   </span>
                   {placement && row?.placement_label && <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">{row.placement_label}</span>}
                   <span className="tabular shrink-0 font-bold text-white">{fmtScore(row?.final_score ?? null, 3)}</span>
+                  {x.state !== "published" && (
+                    <Button size="sm" variant={revealed.has(e.id) ? "ghost" : "secondary"} className="shrink-0" title={revealed.has(e.id) ? "Ascunde din nou acest dans" : "Publică doar acest dans (ex. la premiere)"} onClick={() => onReveal(e, !revealed.has(e.id))}>
+                      {revealed.has(e.id) ? <><EyeOff className="size-4" /><span className="hidden sm:inline"> Retrage</span></> : <><Megaphone className="size-4" /><span className="hidden sm:inline"> Publică</span></>}
+                    </Button>
+                  )}
                 </li>
               );
             })}

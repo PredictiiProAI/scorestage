@@ -1,7 +1,7 @@
 import { db, handle, HttpError, must } from "@/lib/server/db";
 import { loadBundle, visibilityOf } from "@/lib/server/data";
-import { cascadeOrder, categoryKey, computeAll, computeAward } from "@/lib/scoring";
-import type { Competition } from "@/lib/types";
+import { cascadeOrder, categoryKey, computeAll, computeAward, revealedEntries } from "@/lib/scoring";
+import type { Competition, Entry } from "@/lib/types";
 import { parseAnnouncement } from "@/lib/announce";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
     const published = new Set(
       [...new Set(b.entries.map(categoryKey))].filter((k) => visibilityOf(b.visibility, k) === "published"),
     );
-    const isPub = (e: { age_group: string; level: string; format: string }) => published.has(categoryKey(e));
+    const revealed = revealedEntries(b.visibility);
+    const isPub = (e: Entry) => published.has(categoryKey(e)) || revealed.has(e.id);
     const seatNo = new Map(b.seats.map((s) => [s.id, s.seat_number]));
     const pubEntryIds = new Set(b.entries.filter(isPub).map((e) => e.id));
     const all = computeAll(c, b.criteria, b.thresholds, b.entries, b.scores, b.tieBreaks);
