@@ -12,10 +12,17 @@ export function useBundle(competitionId: string | null, live = true) {
   const [bundle, setBundle] = useState<CompetitionBundle | null>(null);
   const [error, setError] = useState("");
   const lastError = useRef("");
+  const seq = useRef(0);
+  const applied = useRef(0);
   const load = useCallback(async () => {
     if (!competitionId) return;
+    const my = ++seq.current;
     try {
-      setBundle(await staffApi<CompetitionBundle>("get", { competitionId }));
+      const data = await staffApi<CompetitionBundle>("get", { competitionId });
+      // Cererile pot reveni în altă ordine: nu lăsăm un răspuns vechi să rescrie unul mai nou.
+      if (my < applied.current) return;
+      applied.current = my;
+      setBundle(data);
       setError("");
       lastError.current = "";
     } catch (e) {

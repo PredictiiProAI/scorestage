@@ -429,6 +429,9 @@ async function act(staff: Staff, b: Body) {
       const id = cid();
       const entryId = strOrNull(b.entryId);
       const comp = await loadCompetition(id);
+      const next = entryId ? await entryOf(id, entryId) : null;
+      // Întâi mutăm scena, ca o citire făcută între pași să nu arate dansul anterior ca fiind pe scenă.
+      must(await db().from("competitions").update({ active_entry_id: entryId }).eq("id", id), "intrare activă");
       if (comp.active_entry_id && comp.active_entry_id !== entryId) {
         const prev = must(await db().from("entries").select("id,status").eq("id", comp.active_entry_id).maybeSingle(), "citire");
         if (prev && (prev as Entry).status === "on_floor") {
@@ -443,11 +446,7 @@ async function act(staff: Staff, b: Body) {
           );
         }
       }
-      if (entryId) {
-        const e = await entryOf(id, entryId);
-        must(await db().from("entries").update({ status: "on_floor", is_locked: false }).eq("id", e.id), "intrare pe scenă");
-      }
-      must(await db().from("competitions").update({ active_entry_id: entryId }).eq("id", id), "intrare activă");
+      if (next) must(await db().from("entries").update({ status: "on_floor", is_locked: false }).eq("id", next.id), "intrare pe scenă");
       return { ok: true };
     }
 
