@@ -258,10 +258,18 @@ function CatCard({ x, bundle, computed, onPublish, setVis, compact, placement }:
               const row = rows.get(e.id);
               const tier = placement ? thresholdTier(row?.placement_label ?? null, bundle.thresholds)?.tier : p;
               return (
-                <li key={e.id} className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-2 py-1.5 text-sm">
+                <li key={e.id} className="flex items-start gap-2.5 rounded-xl bg-white/[0.04] px-2 py-1.5 text-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {tier && tier <= 3 ? <img src={`/art/medal${tier}.webp`} alt="" className="size-7 shrink-0 object-contain" /> : <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-xs font-black">{p}</span>}
-                  <span className="min-w-0 flex-1 truncate"><span className="text-slate-500">{nr(e)}</span> <span className="font-semibold text-white">{e.entry_name}</span></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate"><span className="text-slate-500">{nr(e)}</span> <span className="font-semibold text-white">{e.entry_name}</span></span>
+                    {(e.club_name || e.coach_name || e.participants?.length > 0) && (
+                      <span className="block text-xs leading-snug text-slate-400">
+                        {[e.club_name, e.coach_name && `Antrenor: ${e.coach_name}`].filter(Boolean).join(" · ")}
+                        {e.participants?.length > 0 && <span className="block text-slate-500">{e.participants.join(", ")}</span>}
+                      </span>
+                    )}
+                  </span>
                   {placement && row?.placement_label && <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">{row.placement_label}</span>}
                   <span className="tabular shrink-0 font-bold text-white">{fmtScore(row?.final_score ?? null, 3)}</span>
                 </li>
