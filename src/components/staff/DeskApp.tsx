@@ -3,7 +3,7 @@
 import { PublicQrButton } from "../PublicQr";
 import Link from "next/link";
 import { MembersLink } from "../MembersLink";
-import { AlertTriangle, Bell, Megaphone, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, Settings2, MonitorPlay, Play, Search, Unlock, Vote, Wifi } from "lucide-react";
+import { AlertTriangle, Bell, Megaphone, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, Settings2, MonitorPlay, Pause, Play, Search, Unlock, Vote, Wifi } from "lucide-react";
 import { JuryIcon, TrophyIcon } from "../DanceIcons";
 import { useMemo, useState } from "react";
 import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
@@ -162,7 +162,12 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
         <section className={cx("glass enter relative overflow-hidden p-5", active && "stage-card", spreadAlert && "alarm border-rose-400/60")}>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {active ? <LiveBadge label="Acum pe scenă" /> : <span className="text-xs font-semibold uppercase tracking-widest text-slate-500">Scena e liberă</span>}
-            <div className="ml-auto flex gap-2">
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              {active && (
+                <Button size="sm" variant="secondary" loading={busy === "clear"} title="Scena rămâne liberă (ex. pauză). Dansul revine „În așteptare”, cu notele păstrate; îl repui cu ▶." onClick={async () => (await confirmDialog(`#${active.start_number ?? "—"} ${active.entry_name} iese de pe scenă și revine „În așteptare”. Notele nu se șterg; îl repui oricând cu ▶.`, { title: "Scoți dansul de pe scenă?", confirmLabel: "Scoate de pe scenă" })) && run("setActive", { entryId: null }, "clear")}>
+                  <Pause className="size-4" /> <span className="hidden sm:inline">Scoate de pe scenă</span>
+                </Button>
+              )}
               <Button size="sm" variant="secondary" disabled={!prevEntry} onClick={() => prevEntry && run("setActive", { entryId: prevEntry.id }, "prev")}><ChevronLeft className="size-4" /> Anterior</Button>
               <Button size="sm" disabled={!nextEntry} loading={busy === "next"} onClick={() => nextEntry && run("setActive", { entryId: nextEntry.id }, "next")}>Următorul <ChevronRight className="size-4" /></Button>
             </div>
