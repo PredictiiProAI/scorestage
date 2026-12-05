@@ -78,6 +78,15 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
     };
   }, [flush]);
 
+  const entryId = entry?.id;
+  const seen = useRef(entryId);
+  useEffect(() => {
+    if (!entryId || seen.current === entryId) return;
+    seen.current = entryId;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [entryId]);
+
   const submitted = entry ? myScores.find((s) => s.entry_id === entry.id) : undefined;
   const queued = entry ? queue.find((q) => q.entryId === entry.id) : undefined;
   const editable = !!entry && !queued && (!submitted || submitted.unlocked_for_edit) && entry.status !== "dns" && (!entry.is_locked || !!submitted?.unlocked_for_edit);
