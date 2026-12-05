@@ -220,14 +220,14 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                 </div>
               )}
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-sm">
+                <table className="w-full min-w-[520px] text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_td]:px-[3px] [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:px-[3px] [&_th]:align-bottom [&_th]:leading-tight">
                   <thead className="text-left text-xs text-slate-400">
                     <tr>
                       <th className="py-1">Loc</th>
                       {bundle.criteria.map((cr) => <th key={cr.id} title={cr.name}>{cr.short_name || cr.name}</th>)}
                       <th>Pen.</th>
                       <th>Total</th>
-                      <th className="text-right">Acțiuni</th>
+                      <th className="text-right"><span className="sr-only">Acțiuni</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -245,7 +245,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                           </td>
                           <td className="flex justify-end gap-1 py-1">
                             {s && !s.unlocked_for_edit && <Button size="sm" variant="ghost" onClick={() => run("unlockScore", { scoreId: s.id })} title="Deblochează pentru corectură"><Unlock className="size-4" /></Button>}
-                            <Button size="sm" variant="ghost" onClick={() => setBackup({ seatId: seat.id })}>Notă de rezervă</Button>
+                            <Button size="sm" variant="ghost" className="whitespace-nowrap" title="Notă de rezervă" onClick={() => setBackup({ seatId: seat.id })}>Rezervă</Button>
                             {s && <Button size="sm" variant="ghost" className="text-rose-400" onClick={async () => (await confirmDialog("Nota acestui jurat va fi ștearsă definitiv.", { title: "Ștergi nota?", confirmLabel: "Șterge nota", danger: true })) && run("deleteScore", { scoreId: s.id })}>Șterge</Button>}
                           </td>
                         </tr>
@@ -339,7 +339,7 @@ function EntryScoresModal({ bundle, computed, entry, onClose }: { bundle: Compet
       <div className="flex flex-col gap-3">
         <p className="text-sm text-slate-400">{categoryLabel(cat)}{clubCoach(entry) ? ` · ${clubCoach(entry)}` : ""}</p>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_td]:px-[3px] [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:px-[3px] [&_th]:align-bottom [&_th]:leading-tight">
             <thead className="text-left text-xs text-slate-400">
               <tr>
                 <th className="py-1">Jurat</th>

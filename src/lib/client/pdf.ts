@@ -785,7 +785,7 @@ export async function downloadPaperSheets(c: PdfInput["competition"], criteria: 
       }
       doc.setFontSize(9);
       doc.setTextColor(90, 90, 100);
-      doc.text("Notează fiecare criteriu în limitele indicate. Masa tehnică introduce notele în platformă cu „Notă de rezervă”.", x0, 200);
+      doc.text("Notează fiecare criteriu în limitele indicate. Masa tehnică introduce notele în platformă cu „Rezervă” (notă de rezervă).", x0, 200);
       doc.setTextColor(20, 20, 20);
       doc.line(W - 80, 196, W - 10, 196);
       doc.text(`Semnătura juratului ${s.seat_number}`, W - 45, 201, { align: "center" });
