@@ -148,6 +148,7 @@ async function act(req: Request, b: Body) {
         seat: publicSeat(seat),
         activeEntry: extra.find((e) => e.id === competition.active_entry_id) ?? null,
         upcoming,
+        version: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
         myScores: myScores.map((s) => ({
           id: s.id,
           entry_id: s.entry_id,

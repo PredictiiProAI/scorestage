@@ -12,6 +12,7 @@ import { Badge, Button, LiveBadge, Modal, Notice, Textarea, cx } from "../ui";
 import type { JudgeState } from "./JudgeApp";
 
 type Draft = { values: Record<string, number | undefined>; penalties: number; notes: string };
+const BUILD = process.env.NEXT_PUBLIC_BUILD ?? "";
 const emptyDraft = (): Draft => ({ values: {}, penalties: 0, notes: "" });
 
 function useWakeLock() {
@@ -79,13 +80,37 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
   }, [flush]);
 
   const entryId = entry?.id;
-  const seen = useRef(entryId);
+  const seen = useRef<string | undefined>(undefined);
+  const pending = useRef({ queue, drafts });
+  useEffect(() => {
+    pending.current = { queue, drafts };
+  }, [queue, drafts]);
+  useEffect(() => {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  }, []);
   useEffect(() => {
     if (!entryId || seen.current === entryId) return;
+    const first = seen.current === undefined;
     seen.current = entryId;
+    const { queue: q, drafts: d } = pending.current;
+    const idle = q.length === 0 && Object.values(d).every((x) => Object.keys(x.values).length === 0 && !x.notes);
+    if (!first && idle && BUILD && state.version && state.version !== BUILD) {
+      location.reload();
+      return;
+    }
     (document.activeElement as HTMLElement | null)?.blur?.();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [entryId]);
+    const toTop = () => {
+      window.scrollTo(0, 0);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    };
+    toTop();
+    const raf = requestAnimationFrame(toTop);
+    const timers = [150, 400, 900].map((ms) => setTimeout(toTop, ms));
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+    };
+  }, [entryId, state.version]);
 
   const submitted = entry ? myScores.find((s) => s.entry_id === entry.id) : undefined;
   const queued = entry ? queue.find((q) => q.entryId === entry.id) : undefined;

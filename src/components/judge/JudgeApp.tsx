@@ -33,6 +33,7 @@ export interface JudgeState {
   activeEntry: Entry | null;
   upcoming: Entry[];
   myScores: MyScore[];
+  version?: string;
   tieBreaks: { id: string; category_key: string; special_award_id: string | null; candidates: Entry[]; myVote: string | null }[];
 }
 
