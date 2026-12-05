@@ -8,6 +8,7 @@ import { ENTRY_STATUS_LABEL, clubCoach, fmtDate, fmtScore, members, membersShort
 import { categoryKey, categoryLabel, thresholdTier } from "@/lib/scoring";
 import { Spinner, cx } from "../ui";
 import { later } from "@/lib/client/live";
+import { useTrack } from "@/lib/client/track";
 import { usePublicEvent } from "./usePublicEvent";
 import { ScreenQr } from "../PublicQr";
 import { NameSpotlight, NamesGrid } from "../MembersLink";
@@ -17,6 +18,7 @@ import { TvAnnouncement } from "./Announcements";
 export function BroadcastScreen({ slug }: { slug: string }) {
   const router = useRouter();
   const { data, error, visOf } = usePublicEvent(slug, 10000);
+  useTrack(data?.competition.id, "tv");
   const [slide, setSlide] = useState(0);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {

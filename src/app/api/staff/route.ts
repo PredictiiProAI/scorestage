@@ -166,6 +166,12 @@ async function act(staff: Staff, b: Body) {
       return bundle;
     }
 
+    case "traffic": {
+      const { data, error } = await db().rpc("ss_traffic_stats", { p_competition: cid() });
+      if (error) return { ready: false, stats: null };
+      return { ready: true, stats: data };
+    }
+
     case "listSnapshots":
       return { snapshots: await listSnapshots(cid()) };
 

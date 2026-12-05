@@ -1,7 +1,7 @@
 "use client";
 
 import { PublicQrButton } from "../PublicQr";
-import { ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2 } from "lucide-react";
+import { BarChart3, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2 } from "lucide-react";
 import { JuryIcon, MedalIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,8 +22,9 @@ import { AwardsEditor, CriteriaEditor, ThresholdsEditor } from "./RulesEditors";
 import { SeatsPanel } from "./SeatsPanel";
 import { useAction, useBundle } from "./useBundle";
 import { DeletedCompetitions, RecoveryPanel } from "./RecoveryPanel";
+import { TrafficPanel } from "./TrafficPanel";
 
-type Tab = "settings" | "criteria" | "thresholds" | "awards" | "judges" | "entries";
+type Tab = "settings" | "criteria" | "thresholds" | "awards" | "judges" | "entries" | "traffic";
 
 export function AdminApp() {
   return <StaffGate title="Administrare">{(staff, logout) => <Admin staff={staff} logout={logout} />}</StaffGate>;
@@ -150,6 +151,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
           { id: "awards", label: `Premii speciale (${bundle.awards.length})`, icon: <MedalIcon className="size-5" /> },
           { id: "judges", label: "Juriu", icon: <JuryIcon className="size-5" /> },
           { id: "entries", label: `Participanți (${bundle.entries.length})`, icon: <ClipboardList className="size-4" /> },
+          { id: "traffic", label: "Trafic", icon: <BarChart3 className="size-4" /> },
         ]}
       />
       {tab === "settings" && (
@@ -192,6 +194,7 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
       {tab === "awards" && <AwardsEditor key={bundle.awards.map((x) => x.id).join()} bundle={bundle} run={run} busy={busy} />}
       {tab === "judges" && <SeatsPanel bundle={bundle} run={run} busy={busy} showPins />}
       {tab === "entries" && <EntriesPanel bundle={bundle} run={run} busy={busy} />}
+      {tab === "traffic" && <TrafficPanel cid={c.id} />}
     </div>
   );
 }

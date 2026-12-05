@@ -13,6 +13,7 @@ import { usePublicEvent, type PublicData } from "./usePublicEvent";
 import { NameSpotlight } from "../MembersLink";
 import { PublicAnnouncements } from "./Announcements";
 import { later } from "@/lib/client/live";
+import { useTrack } from "@/lib/client/track";
 
 type Tab = "live" | "results" | "awards";
 type Filter = { age_group?: string; level?: string; format?: string; club?: string; fav?: boolean };
@@ -55,6 +56,7 @@ export function PublicEvent({ slug }: { slug: string }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filter>({});
   const fav = useFavs(slug);
+  useTrack(data?.competition.id, "public", fav.favs);
   if (!data) {
     return notFound ? (
       <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">

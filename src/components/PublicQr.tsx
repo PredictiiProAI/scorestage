@@ -11,7 +11,7 @@ export function useQr(slug: string, width: number) {
   const [img, setImg] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    QRCode.toDataURL(publicUrl(slug), { width, margin: 1 }).then((d) => live && setImg(d));
+    QRCode.toDataURL(`${publicUrl(slug)}?src=qr`, { width, margin: 1 }).then((d) => live && setImg(d));
     return () => {
       live = false;
     };
@@ -39,7 +39,7 @@ async function downloadPoster(slug: string, name: string) {
   fit(name, 84, 250);
   fit("Rezultate live pe telefon", 56, 360, "500");
   const qr = document.createElement("canvas");
-  await QRCode.toCanvas(qr, url, { width: 900, margin: 1 });
+  await QRCode.toCanvas(qr, `${url}?src=qr`, { width: 900, margin: 1 });
   g.drawImage(qr, (W - 900) / 2, 440);
   fit("Scanează cu camera telefonului", 48, 1450, "500");
   fit(url.replace(/^https?:\/\//, ""), 44, 1540, "600");
