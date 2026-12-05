@@ -141,6 +141,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
   const active = entries.find((e) => e.id === c.active_entry_id) ?? null;
   const [q, setQ] = useState("");
   const [backup, setBackup] = useState<{ seatId: string } | null>(null);
+  const [view, setView] = useState<Entry | null>(null);
   const approved = bundle.seats.filter((s) => s.status === "approved");
   const idx = active ? entries.findIndex((e) => e.id === active.id) : -1;
   const nextEntry = entries.slice(idx + 1).find((e) => ["pending", "reperform", "postponed"].includes(e.status)) ?? entries.find((e) => e.status === "pending" || e.status === "reperform");
@@ -256,6 +257,7 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
             </div>
           )}
         </section>
+        {view && <EntryScoresModal bundle={bundle} computed={computed} entry={view} onClose={() => setView(null)} />}
         {active && backup && (
           <BackupScoreModal bundle={bundle} entry={active} seatId={backup.seatId} onClose={() => setBackup(null)} run={run} />
         )}
@@ -269,12 +271,12 @@ function FloorTab({ bundle, computed, run, busy }: { bundle: CompetitionBundle; 
                 <li key={e.id} className={cx("flex items-center gap-2 border-t border-white/[0.07] py-1.5 text-sm", e.id === c.active_entry_id && "bg-emerald-500/10")}>
                   <span className="tabular w-10 shrink-0 text-slate-400 sm:w-12">#{e.start_number ?? "—"}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 break-words">{e.entry_name}</div>
+                    <button type="button" onClick={() => setView(e)} title="Vezi notele" className="line-clamp-2 break-words text-left hover:text-white hover:underline">{e.entry_name}</button>
                     <MembersLink entry={e} />
                     {clubCoach(e) && <div className="line-clamp-2 text-xs text-slate-500">{clubCoach(e)}</div>}
                     <div className="text-xs font-medium text-slate-400">{categoryLabel(categoryKey(e))}</div>
                   </div>
-                  {!!r?.count && <span className="tabular shrink-0 text-right text-xs">{`${fmtScore(r.final, 2)} (${r.count})`}</span>}
+                  {!!r?.count && <button type="button" onClick={() => setView(e)} title="Vezi notele" className="tabular shrink-0 rounded-md px-1 text-right text-xs underline decoration-dotted underline-offset-2 hover:bg-white/10">{`${fmtScore(r.final, 2)} (${r.count})`}</button>}
                   <Badge className={ENTRY_STATUS_COLOR[e.status]}>{ENTRY_STATUS_LABEL[e.status]}</Badge>
                   {e.id !== c.active_entry_id && (
                     <Button size="sm" variant="ghost" title="Pune pe scenă" onClick={() => run("setActive", { entryId: e.id }, `act-${e.id}`)} loading={busy === `act-${e.id}`}>
@@ -323,6 +325,55 @@ function StatusButtons({ entry, run }: { entry: Entry; run: Run }) {
         <Button key={s} size="sm" variant={entry.status === s ? "primary" : "secondary"} onClick={() => set(s)}>{ENTRY_STATUS_LABEL[s]}</Button>
       ))}
     </div>
+  );
+}
+
+function EntryScoresModal({ bundle, computed, entry, onClose }: { bundle: CompetitionBundle; computed: Computed; entry: Entry; onClose: () => void }) {
+  const r = computed.results.get(entry.id);
+  const place = computed.places.get(entry.id);
+  const cat = categoryKey(entry);
+  const inCat = bundle.entries.filter((e) => categoryKey(e) === cat && computed.places.has(e.id)).length;
+  const seats = [...bundle.seats].sort((a, b) => a.seat_number - b.seat_number);
+  return (
+    <Modal open onClose={onClose} wide title={`#${entry.start_number ?? "—"} ${entry.entry_name}`}>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-slate-400">{categoryLabel(cat)}{clubCoach(entry) ? ` · ${clubCoach(entry)}` : ""}</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-slate-400">
+              <tr>
+                <th className="py-1">Jurat</th>
+                {bundle.criteria.map((cr) => <th key={cr.id} title={cr.name}>{cr.short_name || cr.name}</th>)}
+                <th>Pen.</th>
+                <th className="text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {seats.map((seat) => {
+                const s = bundle.scores.find((x) => x.entry_id === entry.id && x.seat_id === seat.id);
+                return (
+                  <tr key={seat.id} className="border-t border-white/[0.07]">
+                    <td className="py-1.5">{seat.seat_number}<div className="text-xs text-slate-500">{seat.judge_name ?? "—"}</div></td>
+                    {bundle.criteria.map((cr) => <td key={cr.id} className="tabular">{s ? fmtScore(s.criteria_scores[cr.id]) : "·"}</td>)}
+                    <td className="tabular">{s ? fmtScore(s.penalties) : "·"}</td>
+                    <td className="tabular text-right font-semibold">
+                      {s ? fmtScore(s.total_score, 3) : <span className="text-slate-500">fără notă</span>}
+                      {s?.entered_by_desk && <Badge className="ml-1 bg-white/10 text-[10px]">masă</Badge>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Stat label="Nota finală" value={fmtScore(r?.final ?? null, 3)} big />
+          <Stat label="Loc în categorie" value={place ? `${place} din ${inCat}` : "—"} big />
+          <Stat label="Jurați care au notat" value={`${r?.count ?? 0} din ${bundle.seats.length}`} />
+        </div>
+        <p className="text-xs text-slate-500">Doar pentru Masa tehnică. Publicul nu vede notele până la publicare.</p>
+      </div>
+    </Modal>
   );
 }
 
