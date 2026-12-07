@@ -23,6 +23,7 @@ export interface Competition {
   status: CompetitionStatus;
   tie_break_order?: string[];
   collab_jury?: boolean;
+  public_scores?: boolean;
   created_at: string;
 }
 

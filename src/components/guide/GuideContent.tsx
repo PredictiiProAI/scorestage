@@ -38,7 +38,7 @@ export function PublicGuide() {
       </Topic>
       <Topic title="Rezultate, fișe și diplome">
         <ul>
-          <li>Notele, clasamentele și premiile speciale se anunță la festivitatea de premiere. Până atunci nu apar pe pagină.</li>
+          <li>Locurile și premiile speciale se anunță la festivitatea de premiere. Până atunci nu apar pe pagină. De regulă se afișează doar locul, fără note.</li>
           <li>Fișele tehnice și diplomele sunt confidențiale. Organizatorul le trimite antrenorului fiecărui club după competiție.</li>
           <li>Pentru greșeli la nume sau întrebări despre note, contactați antrenorul clubului.</li>
         </ul>
@@ -152,6 +152,7 @@ export function DeskGuide() {
       <Topic title="Rezultate și publicare">
         <ul>
           <li>Fiecare categorie are vizibilitate: <b>Doar live</b> → <b>Verificat (masă)</b> → <b>Publicat</b>. Publicul vede rezultatele doar la „Publicat”.</li>
+          <li>Publicul și ecranul TV văd doar <b>locul</b>, fără note. Notele le afișezi doar dacă pornești <b>Notele pe pagina publică</b> din Administrare → Setări.</li>
           <li>Premiile speciale se calculează automat; le faci vizibile cu <b>Publică</b>.</li>
           <li>Egalitățile se rezolvă în tabul <b>Departajări</b> (vezi <a href="#departajare" className="underline">Departajare</a>).</li>
           <li><b>Toate diplomele</b> (sus, lângă numele competiției, și în Administrare): un singur PDF de printat, câte o diplomă pe pagină pentru fiecare participant notat (pe categorii, în ordinea locurilor), apoi diplomele premiilor speciale. Absenții nu primesc diplomă.</li>
@@ -169,6 +170,7 @@ export function AdminGuide() {
         <ul>
           <li>Nume, dată, locație, logo, culoare, adresa publică (slug).</li>
           <li><b>Cod organizator</b> (acces la /admin și /desk), <b>Cod juriu</b>, <b>Număr jurați</b>. Mărești numărul ca să adaugi locuri; îl micșorezi ca să ștergi ultimele locuri libere.</li>
+          <li><b>Notele pe pagina publică</b>: ascunse implicit (publicul vede doar locul). <b>Afișează notele</b> le arată la dansurile publicate.</li>
           <li><b>Jurizare colaborativă</b>: Pornește / Oprește. Pornită, jurații văd notele celorlalți jurați din categorie și își corectează singuri notele anterioare, până la publicare. Oprită (implicit), fiecare jurat vede doar nota lui.</li>
           <li><b>Formula de calcul</b> (Medie / Sumă / Medie fără extreme), <b>Mod de clasare</b> (Praguri sau Clasament strict), <b>Prag alertă dispersie</b>, <b>Ordine departajare pe criterii</b>, <b>Status</b>.</li>
         </ul>

@@ -34,11 +34,11 @@ export function BroadcastScreen({ slug }: { slug: string }) {
     const out: { title: string; rows: { place: string; rank: string; name: string; who: string; sub: string; label: string | null; score: string }[] }[] = [];
     for (const k of cats) {
       const list = data.entries.filter((e) => categoryKey(e) === k && e.computed_place != null).sort((a, b) => a.computed_place! - b.computed_place!).slice(0, 6);
-      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, who: membersShort(e), sub: clubCoach(e), label: thresholds ? (e.placement_label ?? null) : null, score: fmtScore(e.final_score ?? null, 3) }; }) });
+      if (list.length) out.push({ title: categoryLabel(k), rows: list.map((e) => { const t = thresholds ? thresholdTier(e.placement_label, data.thresholds) : null; return { place: thresholds ? (t?.roman ?? "—") : String(e.computed_place), rank: String(thresholds ? (t?.tier ?? "") : e.computed_place), name: e.entry_name, who: membersShort(e), sub: clubCoach(e), label: thresholds ? (e.placement_label ?? null) : null, score: e.final_score != null ? fmtScore(e.final_score, 3) : "" }; }) });
     }
     const byId = new Map(data.entries.map((e) => [e.id, e]));
     for (const a of data.awards) {
-      out.push({ title: a.name, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", who: byId.get(id) ? membersShort(byId.get(id)!) : "", sub: clubCoach(byId.get(id) ?? {}), label: null, score: fmtScore(byId.get(id)?.final_score ?? null, 3) })) });
+      out.push({ title: a.name, rows: a.winners.map((id, i) => ({ place: String(i + 1), rank: String(i + 1), name: byId.get(id)?.entry_name ?? "", who: byId.get(id) ? membersShort(byId.get(id)!) : "", sub: clubCoach(byId.get(id) ?? {}), label: null, score: byId.get(id)?.final_score != null ? fmtScore(byId.get(id)!.final_score, 3) : "" })) });
     }
     return out;
   }, [data, isPub]);
@@ -163,7 +163,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
                       <div className="truncate text-sm text-slate-400 sm:text-base">{r.sub}</div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
-                      <span className="tabular led text-2xl font-black leading-none sm:text-4xl">{r.score}</span>
+                      {r.score && <span className="tabular led text-2xl font-black leading-none sm:text-4xl">{r.score}</span>}
                       {r.label && <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-black uppercase tracking-wide sm:text-base", medal(r.rank))}>{r.label}</span>}
                     </div>
                   </li>

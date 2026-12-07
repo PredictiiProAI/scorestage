@@ -691,6 +691,15 @@ async function act(staff: Staff, b: Body) {
     case "attachRulebook": {
       return { ok: await attachRulebook(cid(), str(b.docKey)) };
     }
+    case "setPublicScores": {
+      const { error } = await db().from("competitions").update({ public_scores: b.enabled === true }).eq("id", cid());
+      if (error) {
+        if (/public_scores/.test(error.message)) throw new HttpError(409, "Rulează întâi în Supabase migrarea 004_public_scores.sql.");
+        throw new HttpError(400, error.message);
+      }
+      return { ok: true };
+    }
+
     case "setCollabJury": {
       const id = cid();
       const { error } = await db().from("competitions").update({ collab_jury: b.enabled === true }).eq("id", id);

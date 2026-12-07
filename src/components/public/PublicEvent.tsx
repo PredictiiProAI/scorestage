@@ -385,7 +385,7 @@ function Results({ data, cats, pick }: { data: PublicData; cats: string[]; pick:
                     accent={tier === 1 || tier === 2 || tier === 3 ? tier : undefined}
                     lead={tier && tier <= 3 ? <MedalArt tier={tier} /> : <span className="tabular flex size-14 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-lg font-black">{thresholds ? (rankOf(e)?.roman ?? "—") : e.computed_place}</span>}
                     kicker={`Nr. ${e.start_number ?? "—"}`}
-                    side={<ScoreBlock score={e.final_score ?? null} max={maxTotal} />}
+                    side={e.final_score != null ? <ScoreBlock score={e.final_score} max={maxTotal} /> : undefined}
                     footer={
                       <>
                         {thresholds && e.placement_label ? <PlacePill tier={tier} label={e.placement_label} /> : !thresholds && e.computed_place ? <PlacePill tier={tier} label={`Locul ${e.computed_place}`} /> : <span />}

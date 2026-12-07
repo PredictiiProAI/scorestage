@@ -20,7 +20,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
     const revealed = revealedEntries(b.visibility);
     const isPub = (e: Entry) => published.has(categoryKey(e)) || revealed.has(e.id);
     const seatNo = new Map(b.seats.map((s) => [s.id, s.seat_number]));
-    const pubEntryIds = new Set(b.entries.filter(isPub).map((e) => e.id));
+    const showScores = c.public_scores === true;
+    const pubEntryIds = new Set(showScores ? b.entries.filter(isPub).map((e) => e.id) : []);
     const all = computeAll(c, b.criteria, b.thresholds, b.entries, b.scores, b.tieBreaks);
     const cascade = cascadeOrder(c, b.criteria);
     const awards = b.awards
@@ -43,6 +44,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
       placement_mode: c.placement_mode,
       active_entry_id: c.active_entry_id,
       status: c.status,
+      public_scores: showScores,
     };
     return {
       competition,
@@ -59,9 +61,11 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
           signature_svg: s.signature_svg,
         })),
       entries: b.entries.map((e) =>
-        isPub(e)
-          ? e
-          : { ...e, final_score: null, computed_place: null, placement_label: null },
+        !isPub(e)
+          ? { ...e, final_score: null, computed_place: null, placement_label: null }
+          : showScores
+            ? e
+            : { ...e, final_score: null },
       ),
       scores: b.scores
         .filter((s) => pubEntryIds.has(s.entry_id))
