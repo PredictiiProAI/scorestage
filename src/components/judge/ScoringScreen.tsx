@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CloudOff, Lock, Minus, Plus, Send, Vote } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CloudOff, Lock, Minus, Plus, Send, Users, Vote } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, judgeApi } from "@/lib/client/api";
 import { later } from "@/lib/client/live";
@@ -9,6 +9,7 @@ import { categoryLabel, judgeTotal, round } from "@/lib/scoring";
 import { ENTRY_STATUS_LABEL, fmtScore } from "@/lib/labels";
 import type { Criterion, Entry } from "@/lib/types";
 import { Badge, Button, LiveBadge, Modal, Notice, Textarea, cx } from "../ui";
+import { CategoryPanel } from "./CategoryPanel";
 import type { JudgeState } from "./JudgeApp";
 
 type Draft = { values: Record<string, number | undefined>; penalties: number; notes: string };
@@ -42,6 +43,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "success" | "warning"; text: string } | null>(null);
   const [alertOpen, setAlertOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const syncing = useRef(false);
 
   const refreshQueue = useCallback(async () => setQueue(await scoreQueue.all()), []);
@@ -154,6 +156,13 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
         </Notice>
       )}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      {state.collab && (
+        <Button variant="secondary" size="lg" className="w-full justify-start" onClick={() => setPanelOpen(true)}>
+          <Users className="size-5" />
+          <span className="flex-1 text-left">Categoria</span>
+          <span className="text-sm font-normal text-slate-400">notele juriului · corecturi</span>
+        </Button>
+      )}
 
       {!entry ? (
         <div className="glass enter flex flex-col items-center gap-3 p-10 text-center">
@@ -179,7 +188,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
               <span className="pad-pop flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_0_30px_-4px_rgb(16_185_129)]"><CheckCircle2 className="size-7" /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-emerald-100">Notă trimisă</div>
-                <div className="text-xs text-emerald-200/70">Pentru corecturi, cere deblocarea la masa tehnică.</div>
+                <div className="text-xs text-emerald-200/70">{state.collab ? "Pentru corecturi, deschide „Categoria”." : "Pentru corecturi, cere deblocarea la masa tehnică."}</div>
               </div>
               <div className="tabular text-3xl font-black text-emerald-200">{fmtScore(submitted.total_score, 3)}</div>
             </div>
@@ -276,6 +285,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
       </Modal>
 
       <WrongEntryModal open={alertOpen} onClose={() => setAlertOpen(false)} entry={entry} onSent={() => setMsg({ kind: "success", text: "Alerta a fost trimisă la masa tehnică." })} />
+      {state.collab && <CategoryPanel state={state} open={panelOpen} onClose={() => setPanelOpen(false)} onSaved={reload} />}
       {openTie && <TieBallot tie={openTie} onVoted={reload} />}
     </main>
   );
@@ -320,7 +330,7 @@ function stepValues(c: Criterion) {
   return out;
 }
 
-function CriterionPad({ c, format, value, disabled, onChange }: { c: Criterion; format: string; value: number | undefined; disabled: boolean; onChange: (v: number) => void }) {
+export function CriterionPad({ c, format, value, disabled, onChange }: { c: Criterion; format: string; value: number | undefined; disabled: boolean; onChange: (v: number) => void }) {
   const min = Number(c.min_score);
   const max = Number(c.max_score);
   const step = Number(c.step);

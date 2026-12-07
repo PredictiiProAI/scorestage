@@ -34,6 +34,7 @@ export interface JudgeState {
   upcoming: Entry[];
   myScores: MyScore[];
   version?: string;
+  collab?: boolean;
   tieBreaks: { id: string; category_key: string; special_award_id: string | null; candidates: Entry[]; myVote: string | null }[];
 }
 

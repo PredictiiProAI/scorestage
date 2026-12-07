@@ -3,8 +3,8 @@ import { db, handle, HttpError, must } from "@/lib/server/db";
 import { maybeAutoSnapshot } from "@/lib/server/snapshots";
 import { seatFromToken } from "@/lib/server/auth";
 import { randomToken, recompute } from "@/lib/server/data";
-import { judgeTotal, round } from "@/lib/scoring";
-import type { Competition, Criterion, Entry, JudgeSeat, Score, TieBreak } from "@/lib/types";
+import { categoryKey, judgeTotal, REVEAL_PREFIX, revealedEntries, round } from "@/lib/scoring";
+import type { CategoryVisibility, Competition, Criterion, Entry, JudgeSeat, Score, TieBreak } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,19 @@ async function compByJoinCode(code: string) {
   );
   if (!c) throw new HttpError(404, "Codul competiției nu este valid.");
   return c as unknown as Competition;
+}
+
+/** Jurizare colaborativă (coloană din migrarea 003; lipsa ei = oprită). */
+async function collabOn(cid: string) {
+  const { data, error } = await db().from("competitions").select("collab_jury").eq("id", cid).maybeSingle();
+  return !error && (data as { collab_jury?: boolean } | null)?.collab_jury === true;
+}
+
+async function publishedIds(cid: string, entries: Pick<Entry, "id" | "age_group" | "level" | "format">[]) {
+  const vis = must(await db().from("category_visibility").select("age_group, level, format, visibility").eq("competition_id", cid), "vizibilitate") as CategoryVisibility[];
+  const cats = new Set(vis.filter((v) => v.visibility === "published" && !v.age_group.startsWith(REVEAL_PREFIX)).map(categoryKey));
+  const one = revealedEntries(vis);
+  return new Set(entries.filter((e) => cats.has(categoryKey(e)) || one.has(e.id)).map((e) => e.id));
 }
 
 const publicSeat = (s: JudgeSeat) => ({
@@ -116,11 +129,12 @@ async function act(req: Request, b: Body) {
     case "state": {
       const seat = await seatFromToken(req);
       const cid = seat.competition_id;
-      const [compRes, critRes, scoresRes, tbRes] = await Promise.all([
+      const [compRes, critRes, scoresRes, tbRes, collab] = await Promise.all([
         db().from("competitions").select(PUBLIC_COMP).eq("id", cid).single(),
         db().from("criteria").select("*").eq("competition_id", cid).order("sort_order"),
         db().from("scores").select("*").eq("seat_id", seat.id),
         db().from("tie_breaks").select("*").eq("competition_id", cid).eq("status", "open"),
+        collabOn(cid),
       ]);
       const competition = must(compRes, "competiție") as unknown as Competition;
       const tieBreaks = must(tbRes, "departajări") as TieBreak[];
@@ -149,6 +163,7 @@ async function act(req: Request, b: Body) {
         activeEntry: extra.find((e) => e.id === competition.active_entry_id) ?? null,
         upcoming,
         version: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+        collab,
         myScores: myScores.map((s) => ({
           id: s.id,
           entry_id: s.entry_id,
@@ -166,6 +181,42 @@ async function act(req: Request, b: Body) {
           candidates: t.candidate_entry_ids.map((i) => extra.find((e) => e.id === i)).filter(Boolean),
           myVote: t.votes?.[seat.id] ?? null,
         })),
+      };
+    }
+
+    case "panel": {
+      const seat = await seatFromToken(req, { approved: true });
+      const cid = seat.competition_id;
+      if (!(await collabOn(cid))) throw new HttpError(403, "Jurizarea colaborativă nu este activă.");
+      const [comp, all, seats, mine] = await Promise.all([
+        db().from("competitions").select("active_entry_id, placement_mode").eq("id", cid).single(),
+        db().from("entries").select(`${PUBLIC_ENTRY}, final_score, computed_place, placement_label`).eq("competition_id", cid).order("run_order"),
+        db().from("judge_seats").select("id, seat_number, judge_name, status").eq("competition_id", cid).order("seat_number"),
+        db().from("scores").select("entry_id, submitted_at").eq("seat_id", seat.id).order("submitted_at", { ascending: false }).limit(1),
+      ]);
+      const { active_entry_id, placement_mode } = must(comp, "competiție") as Pick<Competition, "active_entry_id" | "placement_mode">;
+      const entries = must(all, "program") as unknown as Entry[];
+      const keys = [...new Set(entries.map(categoryKey))];
+      const last = (must(mine, "note") as { entry_id: string }[])[0]?.entry_id;
+      const pick = (id?: string | null) => entries.find((e) => e.id === id);
+      const wanted = str(b.categoryKey);
+      const key = keys.includes(wanted) ? wanted : categoryKey(pick(active_entry_id) ?? pick(last) ?? entries[0] ?? { age_group: "", level: "", format: "" });
+      const list = entries.filter((e) => categoryKey(e) === key);
+      const scores = list.length
+        ? (must(
+            await db().from("scores").select("entry_id, seat_id, criteria_scores, penalties, total_score, notes").in("entry_id", list.map((e) => e.id)),
+            "note",
+          ) as Score[])
+        : [];
+      return {
+        categoryKey: key,
+        categories: keys,
+        placementMode: placement_mode,
+        activeEntryId: active_entry_id,
+        entries: list,
+        seats: (must(seats, "locuri") as JudgeSeat[]).filter((s) => s.status === "approved").map((s) => ({ id: s.id, seat_number: s.seat_number, judge_name: s.judge_name })),
+        scores: scores.map((s) => ({ ...s, notes: s.seat_id === seat.id ? s.notes : null })),
+        published: [...(await publishedIds(cid, list))],
       };
     }
 
@@ -209,7 +260,11 @@ async function act(req: Request, b: Body) {
         "citire notă",
       ) as Score | null;
       const total = judgeTotal(criteria, clean, penalties);
-      if (existing && !existing.unlocked_for_edit) {
+      const collabEdit = !!existing && (await collabOn(cid));
+      if (collabEdit && (await publishedIds(cid, [entry])).size) {
+        throw new HttpError(409, "Rezultatul acestui dans e deja publicat. Nota nu se mai poate modifica.");
+      }
+      if (existing && !existing.unlocked_for_edit && !collabEdit) {
         const same =
           Number(existing.total_score) === total &&
           criteria.every((c) => Number(existing.criteria_scores?.[c.id]) === clean[c.id]) &&
@@ -217,7 +272,7 @@ async function act(req: Request, b: Body) {
         if (same) return { ok: true, duplicate: true };
         throw new HttpError(409, "Nota a fost deja trimisă. Cere deblocarea la masa tehnică pentru corectură.");
       }
-      if (entry.is_locked && !existing?.unlocked_for_edit) {
+      if (entry.is_locked && !existing?.unlocked_for_edit && !collabEdit) {
         throw new HttpError(409, "Intrarea este închisă de masa tehnică.");
       }
       must(

@@ -71,6 +71,7 @@ export function JudgeGuide() {
       <Topic title="Corecturi, erori, internet">
         <ul>
           <li>După confirmare nota e blocată. Pentru corectură cere masei tehnice <b>Deblochează pentru corectură</b>, apoi modifici și retrimiți.</li>
+          <li><b>Jurizare colaborativă</b> (dacă organizatorul a pornit-o): butonul <b>Categoria</b> arată toate dansurile din categorie, cu notele fiecărui jurat, nota finală și locul. Atingi un dans, îți modifici nota și apeși <b>Salvează</b>; locurile se recalculează la tot juriul. După ce dansul sau categoria e publicată, nota nu se mai poate modifica.</li>
           <li>Pe scenă e alt participant decât cel afișat? Apasă <b>Intrare greșită</b> și trimite alerta.</li>
           <li><b>Offline</b>: nota se salvează pe tabletă și se trimite singură la reconectare. Nu închide aplicația până dispare mesajul „în așteptare”.</li>
           <li>Dacă masa a închis notarea („Intrarea este închisă”), nu se mai pot trimite note la acel participant.</li>
@@ -168,6 +169,7 @@ export function AdminGuide() {
         <ul>
           <li>Nume, dată, locație, logo, culoare, adresa publică (slug).</li>
           <li><b>Cod organizator</b> (acces la /admin și /desk), <b>Cod juriu</b>, <b>Număr jurați</b>. Mărești numărul ca să adaugi locuri; îl micșorezi ca să ștergi ultimele locuri libere.</li>
+          <li><b>Jurizare colaborativă</b>: Pornește / Oprește. Pornită, jurații văd notele celorlalți jurați din categorie și își corectează singuri notele anterioare, până la publicare. Oprită (implicit), fiecare jurat vede doar nota lui.</li>
           <li><b>Formula de calcul</b> (Medie / Sumă / Medie fără extreme), <b>Mod de clasare</b> (Praguri sau Clasament strict), <b>Prag alertă dispersie</b>, <b>Ordine departajare pe criterii</b>, <b>Status</b>.</li>
         </ul>
       </Topic>

@@ -103,7 +103,7 @@ export function competitionContext(b: CompetitionBundle, role: AssistantRole, se
     const mine = b.scores.filter((x) => x.seat_id === seat.id);
     if (active) {
       const s = mine.find((x) => x.entry_id === active.id);
-      L.push(`Nota ta pentru participantul de pe scenă: ${s ? `${n(s.total_score)}${s.unlocked_for_edit ? " (deblocată pentru corectură)" : " (trimisă, blocată)"}` : "netrimisă"}`);
+      L.push(`Nota ta pentru participantul de pe scenă: ${s ? `${n(s.total_score)}${s.unlocked_for_edit ? " (deblocată pentru corectură)" : b.competition.collab_jury ? " (trimisă; jurizare colaborativă activă: o poate corecta din butonul Categoria până la publicare)" : " (trimisă, blocată)"}` : "netrimisă"}`);
     }
     L.push(`Note trimise de tine: ${mine.length}`);
     const open = b.tieBreaks.filter((t) => t.status === "open");

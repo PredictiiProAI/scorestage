@@ -1,7 +1,7 @@
 "use client";
 
 import { PublicQrButton } from "../PublicQr";
-import { BarChart3, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2 } from "lucide-react";
+import { BarChart3, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2, Users } from "lucide-react";
 import { JuryIcon, MedalIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useState } from "react";
@@ -158,6 +158,26 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
         <div key="settings" className="flex flex-col gap-3">
           <Card title="Setări competiție" actions={<RulebookImport bundle={bundle} onApplied={() => { reload(); onChanged(); }} />}>
             <CompetitionForm key={[c.id, bundle.criteria.length, c.name, c.event_date, c.location, c.num_judges, c.scoring_formula, c.placement_mode, c.anomaly_spread_threshold].join("|")} initial={c} criteria={bundle.criteria} onSaved={() => { reload(); onChanged(); }} />
+          </Card>
+          <Card title={<span className="flex items-center gap-2"><Users className="size-4" /> Jurizare colaborativă</span>}>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm text-slate-300">
+                {c.collab_jury
+                  ? "Pornită: pe ecranul fiecărui jurat apare butonul „Categoria”, cu notele tuturor juraților din categoria dansului de pe scenă. Jurații își pot corecta singuri notele anterioare până publici dansul sau categoria."
+                  : "Oprită: fiecare jurat vede doar nota lui, iar corecturile se fac doar prin „Deblochează pentru corectură” de la Masa tehnică."}
+              </p>
+              <Button
+                variant={c.collab_jury ? "secondary" : "primary"}
+                loading={busy === "setCollabJury"}
+                onClick={async () =>
+                  c.collab_jury
+                    ? run("setCollabJury", { enabled: false })
+                    : (await confirmDialog("Toți jurații vor vedea notele celorlalți jurați și își vor putea modifica notele anterioare din categorie, până la publicare.", { title: "Pornești jurizarea colaborativă?", confirmLabel: "Pornește" })) && run("setCollabJury", { enabled: true })
+                }
+              >
+                {c.collab_jury ? "Oprește" : "Pornește"}
+              </Button>
+            </div>
           </Card>
           <Card title={<span className="text-rose-300">Zonă periculoasă</span>} className="border-rose-500/20">
             {c.status === "live" && <div className="mb-3"><Notice kind="warning">Gala este Live, așa că butoanele de ștergere sunt blocate. Ca să le folosești, treci gala pe Ciornă sau Încheiată.</Notice></div>}

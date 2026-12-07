@@ -4,7 +4,7 @@ import { ANNOUNCE_KIND, TONES, type Tone } from "@/lib/announce";
 import { assertCompetition, requireStaff, requireSuper, type Staff } from "@/lib/server/auth";
 import { loadBundle, loadCompetition, randomCode, randomPin, recompute } from "@/lib/server/data";
 import { attachRulebook } from "@/lib/server/rulebookStore";
-import { forgetDeleted, listDeleted, listSnapshots, markDeleted, maybeAutoSnapshot, restoreSnapshot, takeSnapshot } from "@/lib/server/snapshots";
+import { compactSnapshots, forgetDeleted, listDeleted, listSnapshots, markDeleted, maybeAutoSnapshot, restoreSnapshot, takeSnapshot } from "@/lib/server/snapshots";
 import { createSampleCompetition, ensureSeats, loadSampleInto } from "@/lib/server/sample";
 import { judgeTotal, REVEAL_PREFIX, round } from "@/lib/scoring";
 import type { Criterion, Entry, EntryStatus, Visibility } from "@/lib/types";
@@ -177,6 +177,9 @@ async function act(staff: Staff, b: Body) {
 
     case "takeSnapshot":
       return { snapshot: await takeSnapshot(cid(), "manual") };
+
+    case "compactSnapshots":
+      return await compactSnapshots(cid());
 
     case "restoreSnapshot": {
       const id = cid();
@@ -688,6 +691,16 @@ async function act(staff: Staff, b: Body) {
     case "attachRulebook": {
       return { ok: await attachRulebook(cid(), str(b.docKey)) };
     }
+    case "setCollabJury": {
+      const id = cid();
+      const { error } = await db().from("competitions").update({ collab_jury: b.enabled === true }).eq("id", id);
+      if (error) {
+        if (/collab_jury/.test(error.message)) throw new HttpError(409, "Rulează întâi în Supabase migrarea 003_collab_jury.sql.");
+        throw new HttpError(400, error.message);
+      }
+      return { ok: true };
+    }
+
     case "recompute": {
       await recompute(cid());
       return { ok: true };
