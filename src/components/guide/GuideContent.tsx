@@ -168,7 +168,7 @@ export function AdminGuide() {
     <Section id="admin" title="Administrare (/admin)" intro="Super admin: toate competițiile. Organizator: doar competiția lui (cu codul de organizator).">
       <Topic title="Setări">
         <ul>
-          <li>Nume, dată, locație, logo, culoare, adresa publică (slug).</li>
+          <li>Nume, dată, locație, culoare, adresa publică (slug). <b>Încarcă logo</b>: logo-ul competiției sau al organizatorului, afișat pe pagina publică și pe ecranul TV.</li>
           <li><b>Cod organizator</b> (acces la /admin și /desk), <b>Cod juriu</b>, <b>Număr jurați</b>. Mărești numărul ca să adaugi locuri; îl micșorezi ca să ștergi ultimele locuri libere.</li>
           <li><b>Notele pe pagina publică</b>: ascunse implicit (publicul vede doar locul). <b>Afișează notele</b> le arată la dansurile publicate.</li>
           <li><b>Jurizare colaborativă</b>: Pornește / Oprește. Pornită, jurații văd notele celorlalți jurați din categorie și își corectează singuri notele anterioare, până la publicare. Oprită (implicit), fiecare jurat vede doar nota lui.</li>

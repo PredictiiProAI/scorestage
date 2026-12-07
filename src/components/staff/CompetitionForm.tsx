@@ -3,6 +3,7 @@
 import { Save } from "lucide-react";
 import { useState } from "react";
 import { DateInput } from "../DateInput";
+import { LogoField } from "./LogoField";
 import { staffApi } from "@/lib/client/api";
 import { COMPETITION_STATUS_LABEL, FORMULA_LABEL, PLACEMENT_LABEL } from "@/lib/labels";
 import type { Competition, Criterion, PlacementMode, ScoringFormula } from "@/lib/types";
@@ -60,7 +61,7 @@ export function CompetitionForm({ initial, criteria = [], onSaved }: { initial?:
         <Field label="Slug (adresă publică)" hint="Gol = generat din nume"><Input value={f.slug} onChange={set("slug")} placeholder="cupa-nationala-2026" /></Field>
         <Field label="Data"><DateInput value={f.event_date ?? ""} onChange={(v) => setF({ ...f, event_date: v })} /></Field>
         <Field label="Locație"><Input value={f.location ?? ""} onChange={set("location")} /></Field>
-        <Field label="URL logo"><Input value={f.logo_url ?? ""} onChange={set("logo_url")} placeholder="https://…" /></Field>
+        <Field label="Logo competiție / organizator" hint="PNG, JPG sau WEBP. Apare pe pagina publică și pe ecranul TV."><LogoField competitionId={initial?.id} value={f.logo_url ?? ""} onChange={(v) => setF((p) => ({ ...p, logo_url: v }))} /></Field>
         <Field label="Culoare accent">
           <div className="flex gap-2"><input type="color" value={f.accent_color} onChange={set("accent_color")} className="h-10 w-14 cursor-pointer rounded-xl border border-white/10 bg-transparent" /><Input value={f.accent_color} onChange={set("accent_color")} /></div>
         </Field>

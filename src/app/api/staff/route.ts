@@ -4,6 +4,7 @@ import { ANNOUNCE_KIND, TONES, type Tone } from "@/lib/announce";
 import { assertCompetition, requireStaff, requireSuper, type Staff } from "@/lib/server/auth";
 import { loadBundle, loadCompetition, randomCode, randomPin, recompute } from "@/lib/server/data";
 import { attachRulebook } from "@/lib/server/rulebookStore";
+import { removeLogo, saveLogo } from "@/lib/server/logoStore";
 import { compactSnapshots, forgetDeleted, listDeleted, listSnapshots, markDeleted, maybeAutoSnapshot, restoreSnapshot, takeSnapshot } from "@/lib/server/snapshots";
 import { createSampleCompetition, ensureSeats, loadSampleInto } from "@/lib/server/sample";
 import { judgeTotal, REVEAL_PREFIX, round } from "@/lib/scoring";
@@ -194,6 +195,7 @@ async function act(staff: Staff, b: Body) {
 
     case "forgetDeleted":
       requireSuper(staff);
+      await removeLogo(str(b.competitionId));
       return forgetDeleted(str(b.competitionId));
 
     case "saveCompetition": {
@@ -690,6 +692,23 @@ async function act(staff: Staff, b: Body) {
 
     case "attachRulebook": {
       return { ok: await attachRulebook(cid(), str(b.docKey)) };
+    }
+    case "uploadLogo": {
+      const id = cid();
+      let url: string;
+      try {
+        url = await saveLogo(id, str(b.data), str(b.mimeType));
+      } catch (e) {
+        throw new HttpError(400, (e as Error).message);
+      }
+      must(await db().from("competitions").update({ logo_url: url }).eq("id", id), "salvare logo");
+      return { ok: true, logo_url: url };
+    }
+    case "removeLogo": {
+      const id = cid();
+      must(await db().from("competitions").update({ logo_url: null }).eq("id", id), "ștergere logo");
+      await removeLogo(id);
+      return { ok: true };
     }
     case "setPublicScores": {
       const { error } = await db().from("competitions").update({ public_scores: b.enabled === true }).eq("id", cid());

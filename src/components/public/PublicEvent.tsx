@@ -52,7 +52,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 export function PublicEvent({ slug }: { slug: string }) {
   const { data, error, notFound, connected, isPub } = usePublicEvent(slug);
-  const [tab, setTab] = useState<Tab>("live");
+  const [tabPick, setTab] = useState<Tab | null>(null);
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filter>({});
   const fav = useFavs(slug);
@@ -71,6 +71,10 @@ export function PublicEvent({ slug }: { slug: string }) {
   const active = data.entries.find((e) => e.id === c.active_entry_id) ?? null;
   const publishedCats = [...new Set(data.entries.filter(isPub).map(categoryKey))];
   const done = data.entries.filter((e) => DONE.has(e.status)).length;
+  const ended = c.status === "completed";
+  const tab: Tab = tabPick ?? (ended && publishedCats.length ? "results" : "live");
+  const clubCount = new Set(data.entries.map((e) => e.club_name).filter(Boolean)).size;
+  const athleteCount = new Set(data.entries.flatMap((e) => e.participants.map((p) => `${e.club_name ?? ""}|${norm(p)}`))).size;
   const pick = (e: Entry) => matches(e, q) && (!f.fav || fav.isFav(e)) && (["age_group", "level", "format"] as const).every((k) => !f[k] || e[k] === f[k]) && (!f.club || e.club_name === f.club);
   return (
     <div className="flex flex-1 flex-col" style={{ ["--accent" as string]: c.accent_color }}>
@@ -89,9 +93,16 @@ export function PublicEvent({ slug }: { slug: string }) {
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-300 [&>span]:rounded-full [&>span]:bg-white/[0.06] [&>span]:px-2.5 [&>span]:py-1 [&>span]:ring-1 [&>span]:ring-white/10">
               {c.event_date && <span className="flex items-center gap-1"><CalendarDays className="size-4" /> {fmtDate(c.event_date)}</span>}
               {c.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {c.location}</span>}
-              <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>
+              {ended ? <span className="flex items-center gap-1 font-semibold text-sky-300"><Check className="size-4" /> Încheiată</span> : <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>}
             </div>
-            {data.entries.length > 0 && (c.status === "live" || done > 0) && (
+            {ended && data.entries.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                <span><b className="tabular text-white">{data.entries.length}</b> dansuri</span>
+                {clubCount > 0 && <span><b className="tabular text-white">{clubCount}</b> {clubCount === 1 ? "club" : "cluburi"}</span>}
+                {athleteCount > 0 && <span><b className="tabular text-white">{athleteCount}</b> sportivi</span>}
+              </div>
+            )}
+            {!ended && data.entries.length > 0 && (c.status === "live" || done > 0) && (
               <div className="mt-3 max-w-md">
                 <div className="mb-1 flex items-baseline justify-between gap-3 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
                   <span>Progresul galei</span>
@@ -320,7 +331,7 @@ function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entr
             <CategoryChips k={k} e={items[0]} />
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{catSize.get(k)} {catSize.get(k) === 1 ? "dans" : "dansuri"}</span>
           </header>
-          <ul className="grid items-start gap-2.5 lg:grid-cols-2">
+          <ul className={cx("grid items-start gap-2.5", items.length > 1 && "lg:grid-cols-2")}>
             {items.map((e) => {
               const pub = isPub(e);
               const onStage = e.id === activeId;
@@ -339,7 +350,7 @@ function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entr
                       </span>
                     }
                     clubStar={e.club_name ? { on: fav.favs.clubs.includes(e.club_name), toggle: () => fav.toggle("clubs", e.club_name!) } : undefined}
-                    footer={pub && e.final_score != null ? <span className="tabular ml-auto text-sm font-bold text-white">Notă: {fmtScore(e.final_score, 3)}</span> : null}
+                    footer={pub && (e.computed_place != null || e.placement_label || e.final_score != null) ? <PublicPlace data={data} e={e} /> : null}
                   />
                 </li>
               );
@@ -375,7 +386,7 @@ function Results({ data, cats, pick }: { data: PublicData; cats: string[]; pick:
               <CategoryChips k={k} className="mt-1.5" />
             </div>
           </header>
-          <ul className="grid items-start gap-3 p-3 sm:p-4 lg:grid-cols-2">
+          <ul className={cx("grid items-start gap-3 p-3 sm:p-4", list.length > 1 && "lg:grid-cols-2")}>
             {list.map((e) => {
               const tier = (thresholds ? rankOf(e)?.tier : e.computed_place) ?? null;
               return (
@@ -399,6 +410,18 @@ function Results({ data, cats, pick }: { data: PublicData; cats: string[]; pick:
         </section>
       ))}
     </div>
+  );
+}
+
+function PublicPlace({ data, e }: { data: PublicData; e: Entry }) {
+  const thresholds = data.competition.placement_mode === "thresholds";
+  const tier = (thresholds ? thresholdTier(e.placement_label, data.thresholds)?.tier : e.computed_place) ?? null;
+  const label = thresholds ? e.placement_label : e.computed_place ? `Locul ${e.computed_place}` : null;
+  return (
+    <>
+      {label ? <PlacePill tier={tier} label={label} /> : <span />}
+      {e.final_score != null && <span className="tabular ml-auto text-sm font-bold text-white">Notă: {fmtScore(e.final_score, 3)}</span>}
+    </>
   );
 }
 
