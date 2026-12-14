@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarDays, KeyRound, MapPin, MonitorPlay, Radio, Settings, Sparkles, Tv } from "lucide-react";
+import { ArrowRight, CalendarDays, KeyRound, MapPin, MonitorPlay, Radio, Settings, Sparkles } from "lucide-react";
 import { GroupIcon, JuryIcon, TrophyIcon } from "./DanceIcons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -148,9 +148,6 @@ export function Hub() {
                     <div className="relative z-10 mt-4 flex gap-2">
                       <Link href={`/e/${c.slug}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/10 transition hover:bg-white/[0.12]">
                         <TrophyIcon className="size-4" /> Rezultate
-                      </Link>
-                      <Link href={`/e/${c.slug}/screen`} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 ring-1 ring-white/10 transition hover:bg-white/[0.07] hover:text-white">
-                        <Tv className="size-3.5" /> Ecran TV
                       </Link>
                     </div>
                   </div>

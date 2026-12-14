@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, ChevronDown, FileText, MapPin, MonitorPlay, Search, Star, Whistle, Wifi, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, ChevronDown, FileText, MapPin, Search, Star, Whistle, Wifi, X } from "lucide-react";
 import { FormatIcon, MedalIcon, TrophyIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -68,7 +68,7 @@ export function PublicEvent({ slug }: { slug: string }) {
     );
   }
   const c = data.competition;
-  const active = data.entries.find((e) => e.id === c.active_entry_id) ?? null;
+  const active = c.status === "completed" ? null : data.entries.find((e) => e.id === c.active_entry_id) ?? null;
   const publishedCats = [...new Set(data.entries.filter(isPub).map(categoryKey))];
   const done = data.entries.filter((e) => DONE.has(e.status)).length;
   const ended = c.status === "completed";
@@ -115,7 +115,6 @@ export function PublicEvent({ slug }: { slug: string }) {
             )}
           </div>
           <Link href="/ghid" className="self-start sm:self-center"><Button variant="ghost" size="sm" title="Ghid pentru public"><BookOpen className="size-4" /> <span className="hidden sm:inline">Ghid</span></Button></Link>
-          <a href={`/e/${c.slug}/screen`} className="hidden sm:block"><Button variant="secondary" size="sm"><MonitorPlay className="size-4" /> Ecran</Button></a>
           <ThemeToggle className="self-start sm:self-center" />
         </div>
       </header>
@@ -279,7 +278,7 @@ function StarButton({ on, onClick, label }: { on: boolean; onClick: () => void; 
 }
 
 function waitLabel(data: PublicData, e: Entry) {
-  if (e.id === data.competition.active_entry_id) return { text: "Acum pe scenă!", hot: true };
+  if (data.competition.status !== "completed" && e.id === data.competition.active_entry_id) return { text: "Acum pe scenă!", hot: true };
   if (DONE.has(e.status)) return { text: e.status === "dns" ? "Absent" : "A evoluat", hot: false };
   if (!QUEUE.has(e.status)) return { text: ENTRY_STATUS_LABEL[e.status], hot: false };
   const ahead = data.entries.filter((x) => QUEUE.has(x.status) && x.run_order < e.run_order).length + (data.competition.active_entry_id ? 1 : 0);
@@ -289,7 +288,7 @@ function waitLabel(data: PublicData, e: Entry) {
 function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entry) => boolean; isPub: (e: Entry) => boolean; fav: FavApi }) {
   const [limit, setLimit] = useState(150);
   const list = data.entries.filter(pick);
-  const activeId = data.competition.active_entry_id;
+  const activeId = data.competition.status === "completed" ? null : data.competition.active_entry_id;
   const activeIdx = data.entries.findIndex((e) => e.id === activeId);
   const nextId = data.entries.find((e, i) => i > activeIdx && QUEUE.has(e.status))?.id;
   const mine = data.entries.filter((e) => fav.isFav(e) && !DONE.has(e.status));
