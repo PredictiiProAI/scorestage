@@ -196,10 +196,14 @@ export function CategoryPanel({ state, open, onClose, onSaved }: { state: JudgeS
                   <div className="min-w-0 flex-1">
                     <div className="break-words font-semibold leading-tight">{e.entry_name}</div>
                     {e.club_name && <div className="truncate text-xs text-slate-400">{e.club_name}</div>}
+                    {(e.id === panel.activeEntryId || place || pub) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {e.id === panel.activeEntryId && <LiveBadge label="Pe scenă" />}
+                        {place && <Badge className="bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40">{place}</Badge>}
+                        {pub && <Badge><Lock className="size-3" /> Publicat</Badge>}
+                      </div>
+                    )}
                   </div>
-                  {e.id === panel.activeEntryId && <LiveBadge label="Pe scenă" />}
-                  {place && <Badge className="bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40">{place}</Badge>}
-                  {pub && <Badge><Lock className="size-3" /> Publicat</Badge>}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   {panel.seats.map((s) => {

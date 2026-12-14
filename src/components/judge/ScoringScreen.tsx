@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CloudOff, Lock, Minus, Plus, Send, Users, Vote } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, CloudOff, Lock, Minus, Plus, Send, Users, Vote } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, judgeApi } from "@/lib/client/api";
 import { later } from "@/lib/client/live";
@@ -157,11 +157,18 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
       )}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       {state.collab && (
-        <Button variant="secondary" size="lg" className="w-full justify-start" onClick={() => setPanelOpen(true)}>
-          <Users className="size-5" />
-          <span className="flex-1 text-left">Categoria</span>
-          <span className="text-sm font-normal text-slate-400">notele juriului · corecturi</span>
-        </Button>
+        <button
+          type="button"
+          onClick={() => setPanelOpen(true)}
+          className="enter flex w-full items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,var(--accent),#c026d3)] p-3 text-left text-white shadow-[0_10px_40px_-12px_var(--accent)] ring-1 ring-white/20 transition hover:brightness-110 active:scale-[0.99] sm:p-4"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/30"><Users className="size-6" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-black leading-tight">Vezi categoria și notele</span>
+            <span className="block truncate text-sm text-white/85">{entry ? categoryLabel(`${entry.age_group}|${entry.level}|${entry.format}`) : "Toate dansurile notate"} · corecturi</span>
+          </span>
+          <ChevronRight className="size-6 shrink-0" />
+        </button>
       )}
 
       {!entry ? (
@@ -188,7 +195,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
               <span className="pad-pop flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_0_30px_-4px_rgb(16_185_129)]"><CheckCircle2 className="size-7" /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-emerald-100">Notă trimisă</div>
-                <div className="text-xs text-emerald-200/70">{state.collab ? "Pentru corecturi, deschide „Categoria”." : "Pentru corecturi, cere deblocarea la masa tehnică."}</div>
+                <div className="text-xs text-emerald-200/70">{state.collab ? "Pentru corecturi, apasă „Vezi categoria și notele”." : "Pentru corecturi, cere deblocarea la masa tehnică."}</div>
               </div>
               <div className="tabular text-3xl font-black text-emerald-200">{fmtScore(submitted.total_score, 3)}</div>
             </div>
@@ -196,7 +203,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
           {submitted?.unlocked_for_edit && <Notice kind="warning">Masa tehnică a deblocat nota pentru corectură. Modifică și retrimite.</Notice>}
           {entry.is_locked && !submitted && <Notice kind="warning"><span className="flex items-center gap-2"><Lock className="size-4" /> Intrarea este închisă de masa tehnică.</span></Notice>}
           {criteria.length === 0 && <Notice kind="error">Competiția nu are criterii configurate.</Notice>}
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {criteria.map((c) => (
               <CriterionPad
                 key={c.id}
@@ -209,14 +216,14 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
             ))}
           </div>
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="glass p-4">
+            <div className="glass p-4 md:p-3">
               <div className="mb-2 text-sm font-medium">Penalizări</div>
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="lg" disabled={!editable} onClick={() => setDraft({ penalties: Math.max(0, round(draft.penalties - 0.1)) })} aria-label="Scade penalizarea">
+                <Button variant="secondary" size="md" className="max-md:h-14 max-md:px-6 max-md:text-lg" disabled={!editable} onClick={() => setDraft({ penalties: Math.max(0, round(draft.penalties - 0.1)) })} aria-label="Scade penalizarea">
                   <Minus />
                 </Button>
-                <div className={cx("tabular flex-1 text-center text-4xl font-black", draft.penalties > 0 ? "text-rose-300" : "text-slate-300")}>{fmtScore(draft.penalties)}</div>
-                <Button variant="secondary" size="lg" disabled={!editable} onClick={() => setDraft({ penalties: round(draft.penalties + 0.1) })} aria-label="Crește penalizarea">
+                <div className={cx("tabular flex-1 text-center text-4xl font-black md:text-3xl", draft.penalties > 0 ? "text-rose-300" : "text-slate-300")}>{fmtScore(draft.penalties)}</div>
+                <Button variant="secondary" size="md" className="max-md:h-14 max-md:px-6 max-md:text-lg" disabled={!editable} onClick={() => setDraft({ penalties: round(draft.penalties + 0.1) })} aria-label="Crește penalizarea">
                   <Plus />
                 </Button>
               </div>
@@ -227,7 +234,7 @@ export function ScoringScreen({ state, reload, online }: { state: JudgeState; re
                 <Button variant="ghost" size="sm" disabled={!editable} onClick={() => setDraft({ penalties: 0 })}>Resetează</Button>
               </div>
             </div>
-            <div className="glass p-4">
+            <div className="glass p-4 md:p-3">
               <div className="mb-2 text-sm font-medium">Observații (opțional)</div>
               <Textarea rows={3} value={draft.notes} disabled={!editable} onChange={(e) => setDraft({ notes: e.target.value })} />
             </div>
@@ -341,7 +348,7 @@ export function CriterionPad({ c, format, value, disabled, onChange }: { c: Crit
     .sort((a, b) => Number(b.value) - Number(a.value))[0]?.label;
   const set = (v: number) => onChange(Math.min(max, Math.max(min, round(Math.round((v - min) / step) * step + min))));
   return (
-    <div className={cx("glass enter p-4 transition-all duration-300", value !== undefined && "border-[color-mix(in_srgb,var(--accent)_55%,transparent)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_0_40px_-18px_var(--accent)]")}>
+    <div className={cx("glass enter p-4 transition-all md:p-3 duration-300", value !== undefined && "border-[color-mix(in_srgb,var(--accent)_55%,transparent)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_0_40px_-18px_var(--accent)]")}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-semibold">{c.name}</div>
@@ -349,12 +356,12 @@ export function CriterionPad({ c, format, value, disabled, onChange }: { c: Crit
           {hint && <div className="mt-1 rounded bg-sky-950/70 px-2 py-1 text-xs text-sky-200">{hint}</div>}
         </div>
         <div className="text-right">
-          <div key={value ?? "x"} className={cx("tabular pad-pop text-5xl font-black", value === undefined ? "text-slate-600" : "glow-text text-white")}>{value === undefined ? "—" : fmtScore(value)}</div>
+          <div key={value ?? "x"} className={cx("tabular pad-pop text-5xl font-black md:text-4xl", value === undefined ? "text-slate-600" : "glow-text text-white")}>{value === undefined ? "—" : fmtScore(value)}</div>
           <div className="text-xs text-slate-500">{label ?? `${fmtScore(min)}–${fmtScore(max)}`}</div>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-2">
-        <Button variant="secondary" size="lg" disabled={disabled} onClick={() => set((value ?? min) - step)} aria-label={`Scade ${c.name}`}>
+      <div className="mt-3 flex items-center gap-2 md:mt-2">
+        <Button variant="secondary" size="md" className="max-md:h-14 max-md:px-6 max-md:text-lg" disabled={disabled} onClick={() => set((value ?? min) - step)} aria-label={`Scade ${c.name}`}>
           <Minus />
         </Button>
         <input
@@ -368,18 +375,18 @@ export function CriterionPad({ c, format, value, disabled, onChange }: { c: Crit
           className="h-10 flex-1 accent-[var(--accent)]"
           aria-label={c.name}
         />
-        <Button variant="secondary" size="lg" disabled={disabled} onClick={() => set(value === undefined ? max : value + step)} aria-label={`Crește ${c.name}`}>
+        <Button variant="secondary" size="md" className="max-md:h-14 max-md:px-6 max-md:text-lg" disabled={disabled} onClick={() => set(value === undefined ? max : value + step)} aria-label={`Crește ${c.name}`}>
           <Plus />
         </Button>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2 md:mt-2">
         {quick.map((v) => (
           <button
             key={v}
             disabled={disabled}
             onClick={() => set(v)}
             className={cx(
-              "tabular h-14 min-w-14 flex-1 rounded-xl px-2 text-lg font-bold ring-1 transition-all duration-150 active:scale-90 disabled:opacity-40",
+              "tabular h-14 min-w-14 flex-1 rounded-xl px-2 text-lg font-bold md:h-10 md:min-w-10 md:text-base ring-1 transition-all duration-150 active:scale-90 disabled:opacity-40",
               value === v
                 ? "pad-pop bg-[var(--accent)] text-white ring-white/30 shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_0_28px_-4px_var(--accent)]"
                 : "bg-white/[0.05] text-slate-200 ring-white/10 hover:bg-white/[0.1] hover:ring-white/20",
