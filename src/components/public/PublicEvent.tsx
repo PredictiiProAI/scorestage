@@ -427,7 +427,7 @@ function PublicPlace({ data, e }: { data: PublicData; e: Entry }) {
 
 const TIER_BAR: Record<string, string> = {
   1: "from-[#fde68a] via-amber-400 to-amber-600",
-  2: "from-white via-slate-300 to-slate-500",
+  2: "from-white via-[#cbd5e1] to-[#64748b]",
   3: "from-amber-500 via-amber-700 to-amber-900",
   stage: "from-emerald-300 to-emerald-600",
   next: "from-[var(--accent)] to-fuchsia-500",
@@ -459,7 +459,7 @@ function ScoreBlock({ score, max }: { score: number | null; max: number | null }
 function PlacePill({ tier, label }: { tier: number | null; label: string }) {
   const cls =
     tier === 1 ? "bg-gradient-to-r from-[#fde68a] to-amber-500 text-black" :
-    tier === 2 ? "bg-gradient-to-r from-slate-100 to-slate-400 text-black" :
+    tier === 2 ? "bg-gradient-to-r from-[#f1f5f9] to-[#94a3b8] text-black" :
     tier === 3 ? "bg-gradient-to-r from-amber-600 to-amber-800 text-white" :
     "bg-white/[0.08] text-white";
   return <span className={cx("rounded-full px-3.5 py-1.5 text-[13px] font-black uppercase tracking-wide shadow-sm", cls)}>{label}</span>;

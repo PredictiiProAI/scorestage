@@ -6,7 +6,7 @@ import { MembersLink } from "../MembersLink";
 import { AlertTriangle, Bell, Megaphone, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Lock, Settings2, MonitorPlay, Pause, Play, Search, Unlock, Vote, Wifi } from "lucide-react";
 import { JuryIcon, TrophyIcon } from "../DanceIcons";
 import { useMemo, useState } from "react";
-import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal } from "@/lib/scoring";
+import { categoryKey, categoryLabel, computeAll, computeAward, judgeTotal, thresholdTier } from "@/lib/scoring";
 import { COMPETITION_STATUS_LABEL, ENTRY_STATUS_COLOR, ENTRY_STATUS_LABEL, clubCoach, fmtScore, members } from "@/lib/labels";
 import type { CompetitionBundle, Entry, EntryStatus } from "@/lib/types";
 import { AssistantButton } from "../assistant/AssistantButton";
@@ -333,50 +333,129 @@ function StatusButtons({ entry, run }: { entry: Entry; run: Run }) {
   );
 }
 
+const TIER_CLS: Record<number, string> = {
+  1: "bg-gradient-to-r from-[#fde68a] to-amber-500 text-black",
+  2: "bg-gradient-to-r from-[#f1f5f9] to-[#94a3b8] text-black",
+  3: "bg-gradient-to-r from-amber-600 to-amber-800 text-white",
+};
+const ROMAN_PLACE = ["", "I", "II", "III"];
+
+function scoreTone(v: number | undefined, min: number, max: number) {
+  if (v === undefined || v === null || max <= min) return "bg-white/[0.04] text-slate-300";
+  const f = (v - min) / (max - min);
+  return f >= 0.85 ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/25" : f >= 0.55 ? "bg-white/[0.06] text-white ring-white/10" : "bg-amber-500/15 text-amber-300 ring-amber-400/30";
+}
+
 function EntryScoresModal({ bundle, computed, entry, onClose }: { bundle: CompetitionBundle; computed: Computed; entry: Entry; onClose: () => void }) {
   const r = computed.results.get(entry.id);
   const place = computed.places.get(entry.id);
   const cat = categoryKey(entry);
   const inCat = bundle.entries.filter((e) => categoryKey(e) === cat && computed.places.has(e.id)).length;
   const seats = [...bundle.seats].sort((a, b) => a.seat_number - b.seat_number);
+  const thresholds = bundle.competition.placement_mode === "thresholds";
+  const label = computed.rows.find((x) => x.id === entry.id)?.placement_label ?? null;
+  const tier = thresholds ? thresholdTier(label, bundle.thresholds)?.tier ?? null : place ?? null;
+  const placeText = thresholds ? label : place ? `Locul ${ROMAN_PLACE[place] ?? place}` : null;
+  const scores = seats.map((seat) => bundle.scores.find((x) => x.entry_id === entry.id && x.seat_id === seat.id));
+  const given = scores.filter((s) => !!s);
+  const avg = (f: (s: NonNullable<(typeof scores)[number]>) => number) => (given.length ? given.reduce((a, s) => a + (Number(f(s)) || 0), 0) / given.length : null);
   return (
-    <Modal open onClose={onClose} wide title={`#${entry.start_number ?? "—"} ${entry.entry_name}`}>
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-slate-400">{categoryLabel(cat)}{clubCoach(entry) ? ` · ${clubCoach(entry)}` : ""}</p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_td]:px-[3px] [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:px-[3px] [&_th]:align-bottom [&_th]:leading-tight">
-            <thead className="text-left text-xs text-slate-400">
-              <tr>
-                <th className="py-1">Jurat</th>
-                {bundle.criteria.map((cr) => <th key={cr.id} title={cr.name}>{cr.short_name || cr.name}</th>)}
-                <th>Pen.</th>
-                <th className="text-right">Total</th>
+    <Modal open onClose={onClose} wide title={<span><span className="tabular text-slate-400">#{entry.start_number ?? "—"}</span> {entry.entry_name}</span>}>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {categoryLabel(cat).split(" · ").map((t, i) => (
+            <span key={i} className={cx("rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset", ["bg-sky-500/10 text-sky-300 ring-sky-400/25", "bg-amber-500/10 text-amber-300 ring-amber-400/25", "bg-fuchsia-500/10 text-fuchsia-300 ring-fuchsia-400/25"][i % 3])}>{t}</span>
+          ))}
+          {clubCoach(entry) && <span className="text-sm text-slate-400">{clubCoach(entry)}</span>}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="col-span-2 rounded-2xl sm:col-span-1 border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Nota finală</div>
+            <div className="tabular text-gradient text-4xl font-black leading-tight">{fmtScore(r?.final ?? null, 3)}</div>
+          </div>
+          <div className="flex flex-col items-start gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{thresholds ? "Locul după praguri" : "Locul"}</div>
+            {placeText ? (
+              <span className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-black sm:px-4 sm:text-base uppercase tracking-wide shadow-sm", (tier && TIER_CLS[tier]) || "bg-white/[0.08] text-white")}>
+                <TrophyIcon className="size-4" /> {placeText}
+              </span>
+            ) : (
+              <span className="text-2xl font-bold text-slate-500">—</span>
+            )}
+          </div>
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Poziția în categorie</div>
+            <div className="tabular text-2xl font-bold text-white">{place ? <>{place} <span className="text-base font-medium text-slate-400">din {inCat}</span></> : "—"}</div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+              <span className="flex gap-0.5">{seats.map((s, i) => <span key={s.id} className={cx("size-2 rounded-full", scores[i] ? "bg-emerald-400" : "bg-white/15")} />)}</span>
+              {r?.count ?? 0} din {seats.length} jurați au notat
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+          <table className="w-full text-sm">
+            <thead className="text-left text-[11px] uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-white/[0.07]">
+                <th className="px-2 py-2 font-medium sm:px-3">Jurat</th>
+                {bundle.criteria.map((cr) => (
+                  <th key={cr.id} title={cr.name} className="px-1 py-2 text-center font-medium leading-tight">
+                    {cr.short_name || cr.name}
+                    <div className="hidden text-[10px] normal-case tracking-normal text-slate-600 sm:block">max {fmtScore(cr.max_score)}</div>
+                  </th>
+                ))}
+                <th className="px-1 py-2 text-center font-medium">Pen.</th>
+                <th className="px-2 py-2 text-right font-medium sm:px-3">Total</th>
               </tr>
             </thead>
             <tbody>
-              {seats.map((seat) => {
-                const s = bundle.scores.find((x) => x.entry_id === entry.id && x.seat_id === seat.id);
+              {seats.map((seat, i) => {
+                const s = scores[i];
                 return (
-                  <tr key={seat.id} className="border-t border-white/[0.07]">
-                    <td className="py-1.5">{seat.seat_number}<div className="text-xs text-slate-500">{seat.judge_name ?? "—"}</div></td>
-                    {bundle.criteria.map((cr) => <td key={cr.id} className="tabular">{s ? fmtScore(s.criteria_scores[cr.id]) : "·"}</td>)}
-                    <td className="tabular">{s ? fmtScore(s.penalties) : "·"}</td>
-                    <td className="tabular text-right font-semibold">
-                      {s ? fmtScore(s.total_score, 3) : <span className="text-slate-500">fără notă</span>}
-                      {s?.entered_by_desk && <Badge className="ml-1 bg-white/10 text-[10px]">masă</Badge>}
+                  <tr key={seat.id} className="border-b border-white/[0.05] last:border-0">
+                    <td className="px-2 py-2 sm:px-3">
+                      <div className="flex items-center gap-2">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-xs font-bold text-white">{seat.seat_number}</span>
+                        <span className="hidden min-w-0 truncate text-slate-200 sm:inline">{seat.judge_name ?? "—"}</span>
+                      </div>
+                    </td>
+                    {bundle.criteria.map((cr) => {
+                      const v = s?.criteria_scores[cr.id];
+                      return (
+                        <td key={cr.id} className="px-1 py-2 text-center">
+                          <span className={cx("tabular inline-block min-w-8 rounded-lg px-1 py-1 text-xs font-semibold sm:min-w-9 sm:px-1.5 sm:text-sm ring-1 ring-inset", s ? scoreTone(v, cr.min_score, cr.max_score) : "text-slate-600 ring-transparent")}>{s ? fmtScore(v) : "·"}</span>
+                        </td>
+                      );
+                    })}
+                    <td className={cx("tabular px-1 py-2 text-center", s?.penalties ? "font-semibold text-rose-300" : "text-slate-500")}>{s ? fmtScore(s.penalties) : "·"}</td>
+                    <td className="px-2 py-2 text-right sm:px-3">
+                      {s ? (
+                        <span className="inline-flex items-center gap-1">
+                          {s.entered_by_desk && <span className="hidden sm:inline"><Badge className="bg-white/10 text-[10px]">masă</Badge></span>}
+                          <span className="tabular text-base font-bold text-white">{fmtScore(s.total_score, 3)}</span>
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-500">fără notă</span>
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
+            {given.length > 1 && (
+              <tfoot className="bg-white/[0.03] text-xs text-slate-400">
+                <tr>
+                  <td className="px-2 py-2 font-medium sm:px-3">Media</td>
+                  {bundle.criteria.map((cr) => <td key={cr.id} className="tabular px-1 py-2 text-center">{fmtScore(avg((s) => s.criteria_scores[cr.id]), 2)}</td>)}
+                  <td className="tabular px-1 py-2 text-center">{fmtScore(avg((s) => s.penalties), 2)}</td>
+                  <td className="tabular px-2 py-2 text-right font-semibold text-slate-200 sm:px-3">{fmtScore(avg((s) => s.total_score), 3)}</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="Nota finală" value={fmtScore(r?.final ?? null, 3)} big />
-          <Stat label="Loc în categorie" value={place ? `${place} din ${inCat}` : "—"} big />
-          <Stat label="Jurați care au notat" value={`${r?.count ?? 0} din ${bundle.seats.length}`} />
-        </div>
-        <p className="text-xs text-slate-500">Doar pentru Masa tehnică. Publicul nu vede notele până la publicare.</p>
+        <p className="flex items-center gap-1.5 text-xs text-slate-500"><Lock className="size-3.5" /> Doar pentru Masa tehnică. Publicul nu vede notele până la publicare.</p>
       </div>
     </Modal>
   );

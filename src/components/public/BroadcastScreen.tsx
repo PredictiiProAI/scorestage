@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Maximize } from "lucide-react";
+import { ArrowLeft, Check, Maximize } from "lucide-react";
 import { StageIllustration, TrophyIcon } from "../DanceIcons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -47,7 +47,10 @@ export function BroadcastScreen({ slug }: { slug: string }) {
   const c = data.competition;
   const idx = data.entries.findIndex((e) => e.id === c.active_entry_id);
   const active = idx >= 0 ? data.entries[idx] : null;
-  const upcoming = data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? (members(active).length > 3 ? 1 : 2) : 4);
+  const ended = c.status === "completed";
+  const clubCount = new Set(data.entries.map((e) => e.club_name).filter(Boolean)).size;
+  const athleteCount = new Set(data.entries.flatMap((e) => e.participants.map((p) => `${e.club_name ?? ""}|${p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()}`))).size;
+  const upcoming = ended ? [] : data.entries.slice(idx + 1).filter((e) => e.status === "pending" || e.status === "reperform").slice(0, active ? (members(active).length > 3 ? 1 : 2) : 4);
   const panel = panels.length ? panels[slide % panels.length] : null;
 
   const goBack = () => {
@@ -60,7 +63,7 @@ export function BroadcastScreen({ slug }: { slug: string }) {
     p === "1"
       ? "bg-gradient-to-br from-amber-200 to-amber-500 text-black shadow-[0_0_40px_-6px_rgb(251_191_36)]"
       : p === "2"
-        ? "bg-gradient-to-br from-slate-100 to-slate-400 text-black shadow-[0_0_30px_-8px_rgb(226_232_240)]"
+        ? "bg-gradient-to-br from-[#f1f5f9] to-[#94a3b8] text-black shadow-[0_0_30px_-8px_rgb(226_232_240)]"
         : p === "3"
           ? "bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-[0_0_30px_-8px_rgb(180_83_9)]"
           : "bg-white/[0.08] text-white";
@@ -86,6 +89,11 @@ export function BroadcastScreen({ slug }: { slug: string }) {
             <span className="live-dot size-3 text-white" /> Live
           </span>
         )}
+        {ended && (
+          <span className="ml-auto flex shrink-0 items-center gap-2 rounded-full bg-sky-500/15 px-3 py-1 text-base font-black uppercase tracking-widest text-sky-200 ring-1 ring-sky-400/40 sm:ml-0 sm:px-4 sm:py-2 sm:text-lg xl:text-2xl">
+            <Check className="size-5 xl:size-7" /> Încheiată
+          </span>
+        )}
         <ScreenQr slug={slug} />
         <div className="tabular shrink-0 rounded-2xl bg-white/[0.05] px-3 py-1 text-2xl font-bold sm:px-5 sm:py-2 sm:text-4xl lg:text-5xl text-slate-100 ring-1 ring-white/10">{now?.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bucharest" })}</div>
         <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} className="shrink-0 rounded-xl p-2 text-slate-500 transition sm:p-3 hover:bg-white/10 hover:text-white" aria-label="Ecran complet">
@@ -96,9 +104,24 @@ export function BroadcastScreen({ slug }: { slug: string }) {
         <section className="flex flex-col gap-4 sm:gap-8">
           <div className="scanlines stage-card relative flex flex-1 flex-col justify-center overflow-hidden rounded-[2rem] border-2 p-5 sm:p-8 lg:p-10">
             <div className="flex items-center gap-3 text-base font-black uppercase tracking-[0.3em] text-white/90 sm:gap-4 sm:text-2xl lg:text-3xl">
-              <span className="h-6 w-1.5 rounded-full sm:h-10 sm:w-2 bg-[var(--accent)] shadow-[0_0_24px_var(--accent)]" /> Acum pe scenă
+              <span className="h-6 w-1.5 rounded-full sm:h-10 sm:w-2 bg-[var(--accent)] shadow-[0_0_24px_var(--accent)]" /> {ended ? "Final de gală" : "Acum pe scenă"}
             </div>
-            {active ? (
+            {ended ? (
+              <div className="reveal mt-5 flex items-center gap-5 sm:mt-8 sm:gap-8">
+                <TrophyIcon className="size-20 shrink-0 drop-shadow-[0_0_40px_rgb(251_191_36/0.55)] sm:size-32 2xl:size-44" />
+                <div className="min-w-0">
+                  <div className="led text-3xl font-black leading-[1.05] tracking-tight [text-wrap:balance] sm:text-5xl 2xl:text-7xl">Competiția s-a încheiat</div>
+                  <div className="mt-3 text-lg text-slate-300 sm:text-2xl xl:text-3xl">Mulțumim tuturor participanților!</div>
+                  {data.entries.length > 0 && (
+                    <div className="tabular mt-5 flex flex-wrap gap-x-6 gap-y-2 text-base font-bold uppercase tracking-[0.15em] text-slate-400 sm:mt-8 sm:text-xl xl:text-2xl">
+                      <span><b className="text-white">{data.entries.length}</b> dansuri</span>
+                      {clubCount > 0 && <span><b className="text-white">{clubCount}</b> {clubCount === 1 ? "club" : "cluburi"}</span>}
+                      {athleteCount > 0 && <span><b className="text-white">{athleteCount}</b> sportivi</span>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : active ? (
               <div key={active.id} className="reveal">
                 <div className="mt-5 flex flex-wrap items-center gap-4 sm:mt-8 sm:flex-nowrap sm:gap-8">
                   <span className="tabular shrink-0 rounded-3xl bg-[var(--accent)] px-5 py-2 text-5xl font-black sm:px-8 sm:py-4 sm:text-7xl lg:text-8xl shadow-[inset_0_2px_0_rgb(255_255_255/0.3),0_0_80px_-10px_var(--accent)]">#{active.start_number ?? "—"}</span>
