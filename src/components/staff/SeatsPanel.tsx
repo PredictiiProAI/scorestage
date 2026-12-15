@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, KeyRound, MessageCircle, QrCode, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, Copy, KeyRound, MessageCircle, PlayCircle, QrCode, RotateCcw, Trash2, X } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { SEAT_STATUS_LABEL } from "@/lib/labels";
@@ -13,7 +13,17 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
   const [qr, setQr] = useState<{ seat: number; url: string; img: string; pin?: string } | null>(null);
   const code = bundle.competition.judge_join_code ?? "";
   const linkFor = (seat: number) => `${window.location.origin}/judge?code=${encodeURIComponent(code)}&seat=${seat}`;
-  const messageFor = (seat: number, pin?: string) => `${bundle.competition.name} · Juriu, locul ${seat}\nDeschide linkul pe tabletă sau telefon:\n${linkFor(seat)}${pin ? `\nPIN: ${pin}` : ""}`;
+  const demoLink = () => `${window.location.origin}/demo/juriu`;
+  const messageFor = (seat: number, pin?: string) => `${bundle.competition.name} · Juriu, locul ${seat}\nDeschide linkul pe tabletă sau telefon:\n${linkFor(seat)}${pin ? `\nPIN: ${pin}` : ""}\nDemo video, cum se jurizează: ${demoLink()}`;
+  const demoMessage = () => `${bundle.competition.name} · Demo video pentru jurați\nCum intri pe loc, notezi și corectezi notele:\n${demoLink()}`;
+  const copyDemo = async () => {
+    try {
+      await navigator.clipboard.writeText(demoMessage());
+      toast.success("Copiat: linkul demo pentru jurați");
+    } catch {
+      toast.error(`Copierea nu a mers. Linkul este ${demoLink()}`);
+    }
+  };
   const copy = async (seat: number, pin?: string) => {
     try {
       await navigator.clipboard.writeText(messageFor(seat, pin));
@@ -27,7 +37,16 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
     setQr({ seat, pin, url, img: await QRCode.toDataURL(url, { width: 360, margin: 1 }) });
   };
   return (
-    <Card title="Locuri juriu" actions={<span className="text-sm text-slate-400">Cod juriu: <b className="font-mono text-slate-100">{code}</b></span>}>
+    <Card
+      title="Locuri juriu"
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-slate-400">Cod juriu: <b className="font-mono text-slate-100">{code}</b></span>
+          <Button size="sm" variant="secondary" onClick={copyDemo} title="Copiază linkul către video-ul demo"><PlayCircle className="size-4" /> Link demo jurați</Button>
+          <a href={`https://wa.me/?text=${encodeURIComponent(demoMessage())}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" title="Trimite demo-ul pe WhatsApp"><MessageCircle className="size-4 text-emerald-400" /> Demo pe WhatsApp</Button></a>
+        </div>
+      }
+    >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead className="text-left text-xs text-slate-400">
