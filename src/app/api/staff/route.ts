@@ -719,6 +719,15 @@ async function act(staff: Staff, b: Body) {
       return { ok: true };
     }
 
+    case "setScreenQr": {
+      const { error } = await db().from("competitions").update({ screen_qr: b.enabled === true }).eq("id", cid());
+      if (error) {
+        if (/screen_qr/.test(error.message)) throw new HttpError(409, "Rulează întâi în Supabase migrarea 005_screen_qr.sql.");
+        throw new HttpError(400, error.message);
+      }
+      return { ok: true };
+    }
+
     case "setCollabJury": {
       const id = cid();
       const { error } = await db().from("competitions").update({ collab_jury: b.enabled === true }).eq("id", id);

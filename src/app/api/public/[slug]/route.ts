@@ -45,6 +45,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/public/[slug]">
       active_entry_id: c.active_entry_id,
       status: c.status,
       public_scores: showScores,
+      screen_qr: c.screen_qr === true,
     };
     return {
       competition,

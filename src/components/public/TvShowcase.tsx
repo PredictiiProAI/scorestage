@@ -27,7 +27,7 @@ export function TvShowcase({ data, slug, active, next }: { data: PublicData; slu
     { key: "stats", node: <Stats data={data} /> },
     ...(next ? [{ key: "next", node: <NextUp e={next} live={!!active} /> }] : []),
     ...(jury.length ? [{ key: "jury", node: <Jury seats={jury} /> }] : []),
-    { key: "qr", node: <Qr slug={slug} /> },
+    ...(data.competition.screen_qr ? [{ key: "qr", node: <Qr slug={slug} /> }] : []),
   ];
   const cur = i % slides.length;
   return (

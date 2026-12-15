@@ -1,7 +1,7 @@
 "use client";
 
 import { PublicQrButton } from "../PublicQr";
-import { BarChart3, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2, Users, Eye } from "lucide-react";
+import { BarChart3, ClipboardList, Cog, FlaskConical, ListOrdered, MonitorPlay, Plus, RotateCcw, Ruler, Trash2, Users, Eye, QrCode } from "lucide-react";
 import { JuryIcon, MedalIcon } from "../DanceIcons";
 import Link from "next/link";
 import { useState } from "react";
@@ -176,6 +176,18 @@ function CompetitionAdmin({ cid, isSuper, onChanged, onDeleted }: { cid: string;
                 }
               >
                 {c.public_scores ? "Ascunde notele" : "Afișează notele"}
+              </Button>
+            </div>
+          </Card>
+          <Card title={<span className="flex items-center gap-2"><QrCode className="size-4" /> Cod QR pe ecranul TV</span>}>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm text-slate-300">
+                {c.screen_qr
+                  ? "Afișat: ecranul TV arată codul QR „Rezultate pe telefon”, care deschide pagina publică a galei."
+                  : "Ascuns: ecranul TV nu arată niciun cod QR către pagina publică."}
+              </p>
+              <Button variant={c.screen_qr ? "secondary" : "primary"} loading={busy === "setScreenQr"} onClick={() => run("setScreenQr", { enabled: !c.screen_qr })}>
+                {c.screen_qr ? "Ascunde codul" : "Afișează codul"}
               </Button>
             </div>
           </Card>

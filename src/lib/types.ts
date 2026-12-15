@@ -24,6 +24,7 @@ export interface Competition {
   tie_break_order?: string[];
   collab_jury?: boolean;
   public_scores?: boolean;
+  screen_qr?: boolean;
   created_at: string;
 }
 

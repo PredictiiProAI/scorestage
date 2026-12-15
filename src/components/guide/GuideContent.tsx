@@ -54,7 +54,7 @@ export function JudgeGuide() {
         <ol>
           <li>Scanează <b>codul QR</b> primit de la masa tehnică sau deschide <b>/judge</b> și scrie <b>codul juriului</b> (ex.: R6XQ8B).</li>
           <li>Alege <b>locul</b> tău (Loc 1, 2, 3…) și introdu <b>PIN-ul locului</b>.</li>
-          <li>Fă <b>check-in</b>: nume complet, titlu/rol (opțional) și semnătura cu degetul.</li>
+          <li>Fă <b>check-in</b>: nume complet, titlu/rol (opțional) și semnătura: o desenezi cu degetul sau apeși <b>Tastează</b> și alegi un stil.</li>
           <li>Aștepți până când masa tehnică te <b>aprobă</b>; ecranul se schimbă singur.</li>
         </ol>
         <p className="mt-1 text-slate-400">Poți intra pe locul tău de pe mai multe dispozitive deodată (ex. telefon și laptop), cu același link și PIN; notele trimise de pe oricare apar pe toate. Când pleci în pauză, apasă 🔒 <b>Blochează</b>; după 10 minute fără atingere ecranul se blochează singur. Deblochezi cu PIN-ul locului.</p>
@@ -71,7 +71,7 @@ export function JudgeGuide() {
       <Topic title="Corecturi, erori, internet">
         <ul>
           <li>După confirmare nota e blocată. Pentru corectură cere masei tehnice <b>Deblochează pentru corectură</b>, apoi modifici și retrimiți.</li>
-          <li><b>Jurizare colaborativă</b> (dacă organizatorul a pornit-o): butonul <b>Categoria</b> arată toate dansurile din categorie, cu notele fiecărui jurat, nota finală și locul. Atingi un dans, îți modifici nota și apeși <b>Salvează</b>; locurile se recalculează la tot juriul. După ce dansul sau categoria e publicată, nota nu se mai poate modifica.</li>
+          <li><b>Jurizare colaborativă</b> (dacă organizatorul a pornit-o): butonul <b>Vezi categoria și notele</b> arată toate dansurile din categorie, cu notele fiecărui jurat, nota finală și locul. Atingi un dans, îți modifici nota și apeși <b>Salvează</b>; locurile se recalculează la tot juriul. După ce dansul sau categoria e publicată, nota nu se mai poate modifica.</li>
           <li>Pe scenă e alt participant decât cel afișat? Apasă <b>Intrare greșită</b> și trimite alerta.</li>
           <li><b>Offline</b>: nota se salvează pe tabletă și se trimite singură la reconectare. Nu închide aplicația până dispare mesajul „în așteptare”.</li>
           <li>Dacă masa a închis notarea („Intrarea este închisă”), nu se mai pot trimite note la acel participant.</li>
