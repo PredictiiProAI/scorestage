@@ -304,7 +304,10 @@ function waitLabel(data: PublicData, e: Entry) {
 
 function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entry) => boolean; isPub: (e: Entry) => boolean; fav: FavApi }) {
   const [limit, setLimit] = useState(150);
+  const [toggled, setToggled] = useState<Set<string>>(() => new Set());
   const list = data.entries.filter(pick);
+  const filtered = list.length !== data.entries.length;
+  const toggle = (key: string) => setToggled((t) => { const n = new Set(t); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const activeId = data.competition.status === "completed" ? null : data.competition.active_entry_id;
   const activeIdx = data.entries.findIndex((e) => e.id === activeId);
   const nextId = data.entries.find((e, i) => i > activeIdx && QUEUE.has(e.status))?.id;
@@ -318,7 +321,7 @@ function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entr
   const catSize = new Map<string, number>();
   for (const e of data.entries) catSize.set(categoryKey(e), (catSize.get(categoryKey(e)) ?? 0) + 1);
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {mine.length > 0 && (
         <section className="enter rounded-3xl border border-amber-300/30 bg-[linear-gradient(160deg,rgb(251_191_36/0.12),transparent_60%)] p-4">
           <div className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-300"><Star className="size-4 fill-amber-400 text-amber-400" /> Urmărite de tine</div>
@@ -339,14 +342,34 @@ function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entr
           </ul>
         </section>
       )}
-      {sections.map(({ k, items }, si) => (
-        <section key={`${k}-${si}`} className="relative pl-6 sm:pl-8">
+      {sections.map(({ k, items }, si) => {
+        const key = `${k}-${si}`;
+        const allDone = items.every((e) => DONE.has(e.status));
+        const open = filtered || (!allDone || items.some((e) => e.id === activeId)) !== toggled.has(key);
+        return (
+        <section key={key} className="relative pl-6 sm:pl-8">
           <span className="absolute bottom-0 left-[9px] top-3 w-px bg-[linear-gradient(to_bottom,var(--accent),transparent)] opacity-50 sm:left-[13px]" />
-          <header className="relative mb-3 flex flex-wrap items-center gap-2">
-            <span className={cx("absolute -left-6 top-1/2 size-[19px] -translate-y-1/2 rounded-full border-4 border-[var(--background)] sm:-left-8 sm:size-[27px]", items.every((e) => DONE.has(e.status)) ? "bg-sky-400" : items.some((e) => e.id === activeId) ? "bg-emerald-400 shadow-[0_0_16px_rgb(52_211_153)]" : "bg-[var(--accent)]")} />
-            <CategoryChips k={k} e={items[0]} />
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{catSize.get(k)} {catSize.get(k) === 1 ? "dans" : "dansuri"}</span>
+          <header
+            role="button"
+            tabIndex={0}
+            aria-expanded={open}
+            title={open ? "Restrânge categoria" : "Deschide categoria"}
+            onClick={() => !filtered && toggle(key)}
+            onKeyDown={(ev) => { if (!filtered && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggle(key); } }}
+            className={cx("relative flex cursor-pointer select-none items-center gap-2 rounded-xl py-1 pr-1 transition hover:bg-white/[0.03]", open && "mb-3")}
+          >
+            <span className={cx("absolute -left-6 top-1/2 size-[19px] -translate-y-1/2 rounded-full border-4 border-[var(--background)] sm:-left-8 sm:size-[27px]", allDone ? "bg-sky-400" : items.some((e) => e.id === activeId) ? "bg-emerald-400 shadow-[0_0_16px_rgb(52_211_153)]" : "bg-[var(--accent)]")} />
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <CategoryChips k={k} e={items[0]} />
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{catSize.get(k)} {catSize.get(k) === 1 ? "dans" : "dansuri"}</span>
+            </span>
+            {!filtered && (
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-slate-300 ring-1 ring-white/10">
+                <ChevronDown className={cx("size-4 transition-transform", open && "rotate-180")} />
+              </span>
+            )}
           </header>
+          {open && (
           <ul className={cx("grid items-start gap-2.5", items.length > 1 && "lg:grid-cols-2")}>
             {items.map((e) => {
               const pub = isPub(e);
@@ -372,8 +395,10 @@ function RunOrder({ data, pick, isPub, fav }: { data: PublicData; pick: (e: Entr
               );
             })}
           </ul>
+          )}
         </section>
-      ))}
+        );
+      })}
       {list.length > limit && <div className="pt-2 text-center"><Button variant="ghost" size="sm" onClick={() => setLimit(limit + 300)}>Arată mai multe ({list.length - limit})</Button></div>}
       {list.length === 0 && <p className="text-sm text-slate-500">Niciun participant pentru căutarea sau filtrele alese.</p>}
     </div>
