@@ -355,7 +355,7 @@ function CheckIn({ seat, onDone }: { seat: JudgeSeat; onDone: () => void }) {
           <div className="flex flex-col gap-1.5 text-sm">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Semnătură</span>
             {redraw || !seat.signature_svg ? (
-              <SignaturePad onChange={setSig} />
+              <SignaturePad onChange={setSig} name={name} />
             ) : (
               <div className="flex items-center gap-3 rounded-xl p-2 ring-1 ring-slate-300" style={{ background: "#fff" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
