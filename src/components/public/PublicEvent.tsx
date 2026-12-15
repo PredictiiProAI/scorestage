@@ -76,46 +76,63 @@ export function PublicEvent({ slug }: { slug: string }) {
   const clubCount = new Set(data.entries.map((e) => e.club_name).filter(Boolean)).size;
   const athleteCount = new Set(data.entries.flatMap((e) => e.participants.map((p) => `${e.club_name ?? ""}|${norm(p)}`))).size;
   const pick = (e: Entry) => matches(e, q) && (!f.fav || fav.isFav(e)) && (["age_group", "level", "format"] as const).every((k) => !f[k] || e[k] === f[k]) && (!f.club || e.club_name === f.club);
+  const tools = (
+    <>
+      <Link href="/ghid"><Button variant="ghost" size="sm" title="Ghid pentru public"><BookOpen className="size-4" /> <span className="hidden sm:inline">Ghid</span></Button></Link>
+      <ThemeToggle />
+    </>
+  );
+  const meta = (
+    <>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-300 [&>span]:rounded-full [&>span]:bg-white/[0.06] [&>span]:px-2.5 [&>span]:py-1 [&>span]:ring-1 [&>span]:ring-white/10">
+        {c.event_date && <span className="flex items-center gap-1"><CalendarDays className="size-4" /> {fmtDate(c.event_date)}</span>}
+        {c.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {c.location}</span>}
+        {ended ? <span className="flex items-center gap-1 font-semibold text-sky-300"><Check className="size-4" /> Încheiată</span> : <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>}
+      </div>
+      {ended && data.entries.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+          <span><b className="tabular text-white">{data.entries.length}</b> dansuri</span>
+          {clubCount > 0 && <span><b className="tabular text-white">{clubCount}</b> {clubCount === 1 ? "club" : "cluburi"}</span>}
+          {athleteCount > 0 && <span><b className="tabular text-white">{athleteCount}</b> sportivi</span>}
+        </div>
+      )}
+      {!ended && data.entries.length > 0 && (c.status === "live" || done > 0) && (
+        <div className="mt-3 max-w-md">
+          <div className="mb-1 flex items-baseline justify-between gap-3 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+            <span>Progresul galei</span>
+            <span className="tabular text-slate-200"><b className="text-white">{done}</b> din {data.entries.length} dansuri</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--accent),#22d3ee)] shadow-[0_0_14px_var(--accent)] transition-[width] duration-1000" style={{ width: `${(done / data.entries.length) * 100}%` }} />
+          </div>
+        </div>
+      )}
+    </>
+  );
   return (
     <div className="flex flex-1 flex-col" style={{ ["--accent" as string]: c.accent_color }}>
       <header className="relative overflow-hidden border-b border-white/[0.07] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_120%_at_20%_0%,color-mix(in_srgb,var(--accent)_40%,transparent),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)]" />
-        <div className="enter mx-auto flex max-w-6xl items-center gap-4">
-          <BackButton />
-          {c.logo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.logo_url} alt="" className="size-16 rounded-2xl bg-white/90 object-contain p-1 shadow-[0_0_30px_-6px_var(--accent)]" />
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="mb-1">{c.status === "live" ? <LiveBadge /> : null}</div>
-            <h1 className="text-[26px] font-black leading-tight tracking-tight text-white [text-wrap:balance] sm:text-4xl">{c.name}</h1>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-300 [&>span]:rounded-full [&>span]:bg-white/[0.06] [&>span]:px-2.5 [&>span]:py-1 [&>span]:ring-1 [&>span]:ring-white/10">
-              {c.event_date && <span className="flex items-center gap-1"><CalendarDays className="size-4" /> {fmtDate(c.event_date)}</span>}
-              {c.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {c.location}</span>}
-              {ended ? <span className="flex items-center gap-1 font-semibold text-sky-300"><Check className="size-4" /> Încheiată</span> : <span className={cx("flex items-center gap-1", connected ? "text-emerald-400" : "text-slate-400")}><Wifi className="size-4" /> {connected ? "Live" : "Actualizare periodică"}</span>}
-            </div>
-            {ended && data.entries.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                <span><b className="tabular text-white">{data.entries.length}</b> dansuri</span>
-                {clubCount > 0 && <span><b className="tabular text-white">{clubCount}</b> {clubCount === 1 ? "club" : "cluburi"}</span>}
-                {athleteCount > 0 && <span><b className="tabular text-white">{athleteCount}</b> sportivi</span>}
-              </div>
-            )}
-            {!ended && data.entries.length > 0 && (c.status === "live" || done > 0) && (
-              <div className="mt-3 max-w-md">
-                <div className="mb-1 flex items-baseline justify-between gap-3 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                  <span>Progresul galei</span>
-                  <span className="tabular text-slate-200"><b className="text-white">{done}</b> din {data.entries.length} dansuri</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--accent),#22d3ee)] shadow-[0_0_14px_var(--accent)] transition-[width] duration-1000" style={{ width: `${(done / data.entries.length) * 100}%` }} />
-                </div>
-              </div>
-            )}
+        <div className="enter mx-auto max-w-6xl">
+          <div className="mb-4 flex items-center justify-between gap-2 sm:hidden">
+            <BackButton />
+            <div className="flex items-center gap-2">{tools}</div>
           </div>
-          <Link href="/ghid" className="self-start sm:self-center"><Button variant="ghost" size="sm" title="Ghid pentru public"><BookOpen className="size-4" /> <span className="hidden sm:inline">Ghid</span></Button></Link>
-          <ThemeToggle className="self-start sm:self-center" />
+          <div className="flex items-center gap-4">
+            <span className="hidden sm:block"><BackButton /></span>
+            {c.logo_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={c.logo_url} alt="" className="size-14 shrink-0 rounded-2xl bg-white/90 object-contain p-1 shadow-[0_0_30px_-6px_var(--accent)] sm:size-16" />
+            )}
+            <div className="min-w-0 flex-1">
+              {c.status === "live" && <div className="mb-1"><LiveBadge /></div>}
+              <h1 className="text-2xl font-black leading-tight tracking-tight text-white [text-wrap:balance] sm:text-4xl">{c.name}</h1>
+              <div className="hidden sm:block">{meta}</div>
+            </div>
+            <div className="hidden items-center gap-2 sm:flex">{tools}</div>
+          </div>
+          <div className="sm:hidden">{meta}</div>
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
