@@ -107,12 +107,16 @@ export function JudgeApp() {
     return () => clearInterval(t);
   }, [session]);
 
-  const logout = async () => {
-    if (!(await confirmDialog("Revii oricând, de pe orice dispozitiv, cu linkul și PIN-ul locului.", { title: "Ieși de pe acest loc?", confirmLabel: "Ieși", danger: true }))) return;
+  const leave = () => {
     judgeSession.clear();
     setLocked(false);
     setSession(null);
     setState(null);
+  };
+
+  const logout = async () => {
+    if (!(await confirmDialog("Revii oricând, de pe orice dispozitiv, cu linkul și PIN-ul locului.", { title: "Ieși de pe acest loc?", confirmLabel: "Ieși", danger: true }))) return;
+    leave();
   };
 
   if (session === undefined) return <Spinner />;
@@ -165,6 +169,7 @@ export function JudgeApp() {
       seatNumber={state.seat.seat_number}
       judgeName={state.seat.judge_name}
       onUnlock={() => setLocked(false)}
+      onLeave={leave}
     />
   );
 

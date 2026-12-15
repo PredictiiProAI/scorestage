@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, LockOpen } from "lucide-react";
+import { Lock, LockOpen, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApiError, judgeApi, judgeSession } from "@/lib/client/api";
 import { Button, Input, Notice } from "../ui";
@@ -33,13 +33,16 @@ export function LockScreen({
   seatNumber,
   judgeName,
   onUnlock,
+  onLeave,
 }: {
   competition: string;
   seatNumber: number;
   judgeName: string | null;
   onUnlock: () => void;
+  onLeave: () => void;
 }) {
   const [pin, setPin] = useState("");
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const now = useClock();
@@ -99,6 +102,25 @@ export function LockScreen({
           <LockOpen className="size-4" /> Deblochează
         </Button>
         <p className="text-xs text-slate-500">Ai uitat PIN-ul? Cere-l la masa tehnică.</p>
+        {leaving ? (
+          <div className="flex w-full flex-col gap-3 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+            <p className="text-sm text-slate-300">
+              Ieși de pe Locul {seatNumber}? Notele și semnătura rămân salvate. Pentru a reveni pe acest loc e nevoie de PIN.
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" className="flex-1" onClick={() => setLeaving(false)}>
+                Anulează
+              </Button>
+              <Button type="button" variant="danger" className="flex-1" onClick={onLeave}>
+                <LogOut className="size-4" /> Ieși
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setLeaving(true)} className="text-sm font-medium text-slate-300 underline underline-offset-4 transition hover:text-white">
+            Nu ești tu? Ieși de pe acest loc
+          </button>
+        )}
       </form>
     </div>
   );
