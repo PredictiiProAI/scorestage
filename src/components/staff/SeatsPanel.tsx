@@ -18,7 +18,7 @@ export function SeatsPanel({ bundle, run, busy, showPins }: { bundle: Competitio
   const demoMessage = () => `${bundle.competition.name} · Demo video pentru jurați\nCum intri pe loc, notezi și corectezi notele:\n${demoLink()}`;
   const copyDemo = async () => {
     try {
-      await navigator.clipboard.writeText(demoMessage());
+      await navigator.clipboard.writeText(demoLink());
       toast.success("Copiat: linkul demo pentru jurați");
     } catch {
       toast.error(`Copierea nu a mers. Linkul este ${demoLink()}`);
